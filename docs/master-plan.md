@@ -5,7 +5,7 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 | Milestone / task | Prerequisites | Status | Issue / PR / revision |
 |---|---|---|---|
 | M00 / T00 Bootstrap | none | INTEGRATED | `develop` `74f5413` (PR #1), `main` `0dff5db` (PR #2); `docs/handoffs/T00-bootstrap.md` (REV PASS, QA PASS) |
-| M01 / T01 Graph core | T00 | PENDING | — |
+| M01 / T01 Graph core | T00 | VERIFIED | issue #4, `feat/4-graph-core` `79788fc`; `docs/handoffs/T01-graph-core.md` (REV PASS, QA PASS) |
 | M02 / T02 Parser | T01 | PENDING | — |
 | M03 / T03 Cycle analysis | T01 | PENDING | — |
 | M04 / T04 Repair and validated DAG | T03 | PENDING | — |
