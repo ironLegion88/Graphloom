@@ -45,3 +45,22 @@
 - Deviations or pending approvals: None.
 - Next action, prerequisite or owner: `REV` audit of `T09-evaluation.md` and `runs/t09-eval/manifest.md` before PR merge into `develop` and `T10` report drafting.
 - Documentation updated: `docs/handoffs/T09-evaluation.md`, `runs/t09-eval/manifest.md` (gitignored).
+
+
+## Independent gate addendum (do not rewrite producer handoff)
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `648d2b7e-dd2a-459f-97dd-3bf7ea73f63e`)
+- Producer session / prior handoff path: `crates/graph-cli/examples/benchmark.rs` (`33f53e9`; IMP session `f01e5b31-7c86-4daf-af03-c2db7ee7d0d0`)
+- Reviewed base and exact head, or artifact SHA-256: base `734871b`, candidate source head `33f53e9`, handoff head `1fcdd7a` (`feat/20-evaluation-outputs`)
+- Scope / exact checks and evidence paths: Full workspace gates (`fmt`, `clippy -- -D warnings`, `test` 67 passed, `build --release`), official UTF-8 stdout capture (`output_graph1.txt` SHA-256 `13ACF297B98D6FDF83B83198461A13202DC4EEC9D831E2C2C35CFF3AFC2D2DCC`, `output_graph2.txt` SHA-256 `5EC717C543FE7C5543C0E50885630CEEBA143DC7EAA7A43BD800672E395B65D2`), repeat byte-identity, `verification/compare_output.py` (`PASS` on both), and D49 benchmark run (`runs/t09-eval/benchmark.txt`, `runs/t09-eval/manifest.md`).
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: REV audit of `benchmark.rs` and T09 evaluation evidence.
+
+### REV Gate
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `3c6ed9dd-5ec4-42d4-8daa-d72109d7e603`)
+- Producer session / prior handoff path: `docs/handoffs/T09-evaluation.md` (`1fcdd7a`; QA session `648d2b7e-dd2a-459f-97dd-3bf7ea73f63e`)
+- Reviewed base and exact head, or artifact SHA-256: base `734871b`, candidate source head `33f53e9`, handoff head `1fcdd7a` (`feat/20-evaluation-outputs`)
+- Scope / exact checks and evidence paths: Audited `crates/graph-cli/examples/benchmark.rs`, `docs/handoffs/T09-evaluation.md`, `runs/t09-eval/manifest.md`, and `runs/t09-eval/benchmark.txt` against `D49`, `docs/testing-and-evaluation.md`, `docs/reproducibility.md`, and `docs/master-plan.md` (T09). Verified `#![forbid(unsafe_code)]`, zero new deps, phase-by-phase timing without double-counting, in-memory sink labeling, exact reachability-loss counts, SHA-256 digests, and benchmark timings.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T09 `VERIFIED` and integrate `feat/20-evaluation-outputs` into `develop` via PR (#20). Prior QA evidence retained.
