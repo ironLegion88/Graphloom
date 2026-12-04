@@ -1,0 +1,9 @@
+[package]
+name = "graph-cli"
+version.workspace = true
+edition.workspace = true
+default-run = "graph-cli"
+
+[dependencies]
+graph-core = { path = "../graph-core" }
+graph-algorithms = { path = "../graph-algorithms" }

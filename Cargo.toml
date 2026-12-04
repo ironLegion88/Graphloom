@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/graph-core",
+    "crates/graph-algorithms",
+    "crates/graph-cli",
+]
+default-members = ["crates/graph-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
