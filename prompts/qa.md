@@ -1,0 +1,3 @@
+# Independent QA / evaluation — task <TASK_ID>
+
+Act as QA in a separate session from IMP and REV. Read AGENTS, START-HERE, agent-workflow, task and testing-and-evaluation. Inspect exact candidate revision and review findings; run required task checks and integration gates; T08 performs integrated independent QA; T09 records actual evaluation outputs and timings per protocol. Compare canonical cycles, repair edges, reachability and all schedules to independently reproduced reference where applicable. Never change product code or expected answers to pass; record exact commands, exit codes, skips, input digests, revision, evidence and PASS/CHANGES_REQUIRED/BLOCKED. Hand failures to IMP and evidence to REV/ORCH. Do not certify own implementation or claim unrun tests.
