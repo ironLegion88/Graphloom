@@ -8,8 +8,8 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 | M01 / T01 Graph core | T00 | INTEGRATED | `develop` `1958382` (PR #5, issue #4); `docs/handoffs/T01-graph-core.md` (REV PASS, QA PASS) |
 | M02 / T02 Parser | T01 | INTEGRATED | `develop` `50ed8fa` (PR #7, issue #6); `docs/handoffs/T02-input-parsing.md` (REV PASS, QA PASS) |
 | M03 / T03 Cycle analysis | T01 | INTEGRATED | `develop` `dfee512` (PR #9, issue #8); `docs/handoffs/T03-cycle-analysis.md` (REV PASS, QA PASS) |
-| M04 / T04 Repair and validated DAG | T03 | VERIFIED | issue #10, `feat/10-cycle-repair-dag` `e853eab`; `docs/handoffs/T04-cycle-repair-dag.md` (REV PASS, QA PASS) |
-| M05 / T05 Reachability + scheduling | T04 | PENDING | — |
+| M04 / T04 Repair and validated DAG | T03 | INTEGRATED | `develop` `94d1e66` (PR #11, issue #10); `docs/handoffs/T04-cycle-repair-dag.md` (REV PASS, QA PASS) |
+| M05 / T05 Reachability + scheduling | T04 | VERIFIED | issue #12, `feat/12-reachability-scheduling` `efc7182`; `docs/handoffs/T05-reachability-scheduling.md` (REV PASS, QA PASS) |
 | M06 / T06 Graph generation | T01 | PENDING | — |
 | M07 / T07 CLI integration | T02,T03,T04,T05 | PENDING | — |
 | M07 / T08 Independent QA | T06,T07 | PENDING | — |
