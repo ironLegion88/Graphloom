@@ -4,7 +4,7 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 
 | Milestone / task | Prerequisites | Status | Issue / PR / revision |
 |---|---|---|---|
-| M00 / T00 Bootstrap | none | IMPLEMENTED | local `chore/bootstrap`; `docs/handoffs/T00-bootstrap.md` (pending REV/QA) |
+| M00 / T00 Bootstrap | none | VERIFIED | local `chore/bootstrap`; `docs/handoffs/T00-bootstrap.md` (REV PASS, QA PASS) |
 | M01 / T01 Graph core | T00 | PENDING | — |
 | M02 / T02 Parser | T01 | PENDING | — |
 | M03 / T03 Cycle analysis | T01 | PENDING | — |
