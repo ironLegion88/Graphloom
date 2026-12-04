@@ -21,10 +21,25 @@
 - Documentation updated: `docs/repository-map.md`, `docs/handoffs/T01-graph-core.md`.
 
 ## Independent gate addendum (do not rewrite producer handoff)
-- Role ID and distinct session label; actual model/effort if exposed:
-- Producer session / prior handoff path:
-- Reviewed base and exact head, or artifact SHA-256:
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `bb9873e8-1c42-4fc3-8545-fbe49fb803a8`)
+- Producer session / prior handoff path: `docs/handoffs/T01-graph-core.md` (commits `c68d130`, `79788fc`; IMP session `5d5e38b9-794b-42c0-a74c-d2e66e4cfe1c`)
+- Reviewed base and exact head, or artifact SHA-256: base `27c9401`, head `79788fc` (`feat/4-graph-core`)
+- Scope / exact checks and evidence paths: Static review of `crates/graph-core/{Cargo.toml,src/lib.rs,src/error.rs,src/graph.rs,tests/graph_core.rs}`, `docs/repository-map.md`, and `docs/handoffs/T01-graph-core.md` against `docs/architecture-and-contracts.md` and `docs/master-plan.md` (T01). Verified `#![forbid(unsafe_code)]`, zero external deps, endpoint validation before mutation, `from_edges` monotonic skip/duplicate rejection, binary-searched `add_edge`/`remove_edge`, `edge_count` invariants, `neighbors` bounds, public API docs, and test coverage.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: Independent QA on `79788fc`; prior evidence retained.
+
+### QA Gate
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `e3c260bc-deba-4599-ab40-e9630218f4e3`)
+- Producer session / prior handoff path: `docs/handoffs/T01-graph-core.md` (`79788fc`; REV PASS at `79788fc`)
+- Reviewed base and exact head, or artifact SHA-256: base `27c9401`, head `79788fc` (`feat/4-graph-core`)
 - Scope / exact checks and evidence paths:
-- Verdict: PASS | CHANGES_REQUIRED | BLOCKED | NOT_RUN (explicit exception is not PASS)
-- Findings, severity and reproducer:
-- Next role / task; prior evidence invalidated or retained with reason:
+  - `git status --short --branch` -> exit 0 (clean tree on `feat/4-graph-core`)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (11 passed: `graph_core` unit 2, `graph_core` integration 8, `graph_cli` smoke 1; 0 failed, 0 ignored)
+  - `cargo build --workspace --release --locked` -> exit 0
+  - Verified empty `[dependencies]` in `crates/graph-core/Cargo.toml` and 0 `unsafe` occurrences in `crates/graph-core/src/`.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T01 `VERIFIED` and integrate `feat/4-graph-core` into `develop` via PR (#4). Prior REV evidence retained.
