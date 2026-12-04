@@ -75,3 +75,13 @@
 - Verdict: PASS
 - Findings, severity and reproducer: None (note only: PowerShell 5.1 `>` UTF-16LE encoding behavior documented for T09 capture).
 - Next role / task; prior evidence invalidated or retained with reason: `REV` to audit T08 QA evidence; `ORCH` to verify T08 and proceed to T09. Prior T00–T07 evidence retained (`f3fd2d4` unchanged).
+
+
+### REV Gate
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `97e03c4b-e138-4b43-97a5-85f8e5127c97`)
+- Producer session / prior handoff path: `docs/handoffs/T08-independent-qa.md` (`2e4a6af`; QA session `73bb2448-ee6b-4d4f-9c2d-acb50335e339`)
+- Reviewed base and exact head, or artifact SHA-256: base `f3fd2d4`, head `2e4a6af` (`chore/18-independent-qa`)
+- Scope / exact checks and evidence paths: Audited `docs/handoffs/T08-independent-qa.md` against `docs/master-plan.md` (T08), `docs/design-decisions.md` (D01–D50), `docs/specification.md` (R01–R16), `verification/requirements.txt`, `verification/compare_output.py`, and spot-checked crates/tests (`#![forbid(unsafe_code)]`, zero RNG in `graph-cli` `[dependencies]`, `Dag` immutability, oracle SHA-256 claims).
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T08 `VERIFIED`, integrate `chore/18-independent-qa` into `develop` via PR (#18), and proceed to T09. Prior QA evidence retained.

@@ -11,8 +11,8 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 | M04 / T04 Repair and validated DAG | T03 | INTEGRATED | `develop` `94d1e66` (PR #11, issue #10); `docs/handoffs/T04-cycle-repair-dag.md` (REV PASS, QA PASS) |
 | M05 / T05 Reachability + scheduling | T04 | INTEGRATED | `develop` `de32aa9` (PR #13, issue #12); `docs/handoffs/T05-reachability-scheduling.md` (REV PASS, QA PASS) |
 | M06 / T06 Graph generation | T01 | INTEGRATED | `develop` `3f0442a` (PR #15, issue #14); `docs/handoffs/T06-graph-generation.md` (REV PASS, QA PASS) |
-| M07 / T07 CLI integration | T02,T03,T04,T05 | VERIFIED | issue #16, `feat/16-cli-integration` `7960334`; `docs/handoffs/T07-cli-integration.md` (REV PASS, QA PASS) |
-| M07 / T08 Independent QA | T06,T07 | PENDING | — |
+| M07 / T07 CLI integration | T02,T03,T04,T05 | INTEGRATED | `develop` `f3fd2d4` (PR #17, issue #16); `docs/handoffs/T07-cli-integration.md` (REV PASS, QA PASS) |
+| M07 / T08 Independent QA | T06,T07 | VERIFIED | issue #18, `chore/18-independent-qa` `2e4a6af`; `docs/handoffs/T08-independent-qa.md` (QA PASS, REV PASS) |
 | M08 / T09 Evaluation + official output | T08 | PENDING | — |
 | M09 / T10 Report drafting and compilation | T09 | PENDING | — |
 | M09 / T11 Release/package review | T10 | PENDING | — |
