@@ -12,6 +12,22 @@ cargo build --workspace --release --locked
 ```
 If all-features behavior differs, run required feature combinations and record. Workspace root default-members CLI only; explicit --workspace for full gates. No claiming CI passed unless actual CI status checked.
 
+## Graph generation (T06)
+Seeded random generation uses `ChaCha20Rng::seed_from_u64(seed)` from `rand_chacha = "0.10.0"` and `rand = "0.10.4"`, confined to `crates/graph-cli` `[dev-dependencies]` (the production `graph-cli` binary has no RNG dependencies). Regenerate the curated fixture suite under `data/generated/` from workspace root:
+```sh
+cargo run -p graph-cli --example generate_graphs -- --out-dir data/generated
+```
+Single-graph custom generation:
+```sh
+cargo run -p graph-cli --example generate_graphs -- --kind <random-digraph|random-dag|structured-mixed|targeted-cycles> [--nodes <N>] [--edges <M>] [--seed <S>] [--forbid-self-loops] --out <FILE>
+```
+Curated `data/generated/` fixtures:
+- `data/generated/structured_mixed_56.txt`: `kind=structured-mixed`, `N=56`, `M=60`, deterministic (layered diamonds/shortcut, overlapping cycles, self-loop, 2-cycle, disconnected chain, 4 isolates).
+- `data/generated/random_digraph_50_50_seed42.txt`: `kind=random-digraph`, `N=50`, `M=50`, `self_loops=allow`, `seed=42`.
+- `data/generated/random_dag_50_65_seed43.txt`: `kind=random-dag`, `N=50`, `M=65`, `self_loops=forbid`, `seed=43`.
+- `data/generated/random_dag_300_492_seed44.txt`: `kind=random-dag`, `N=300`, `M=492`, `self_loops=forbid`, `seed=44`.
+- `data/generated/targeted_overlapping_cycles.txt`: `kind=targeted-cycles`, `N=10`, `M=13`, deterministic (overlapping 3-cycles, self-loops, 2-cycle, outgoing tail, isolate).
+
 ## Independent fixture oracle (development only)
 From package root, with Python available, use isolated venv (no global installs without approval):
 ```sh

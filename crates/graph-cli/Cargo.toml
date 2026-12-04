@@ -7,3 +7,7 @@ default-run = "graph-cli"
 [dependencies]
 graph-core = { path = "../graph-core" }
 graph-algorithms = { path = "../graph-algorithms" }
+
+[dev-dependencies]
+rand = "0.10.4"
+rand_chacha = "0.10.0"
