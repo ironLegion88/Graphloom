@@ -19,3 +19,28 @@
 - Deviations or pending approvals (do not silently change approved contract): none
 - Next action, prerequisite or owner: Independent REV and QA gates against the final branch HEAD before integration into `develop`.
 - Documentation updated: `docs/repository-map.md`, `docs/handoffs/T05-reachability-scheduling.md`
+
+
+## Independent gate addendum (do not rewrite producer handoff)
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `7137de06-0009-41be-8a52-47e227ae7b6e`)
+- Producer session / prior handoff path: `docs/handoffs/T05-reachability-scheduling.md` (`2a1541a`..`efc7182`; IMP session `156a76e5-af5e-412d-8f87-7021033490b3`)
+- Reviewed base and exact head, or artifact SHA-256: base `94d1e66`, head `efc7182` (`feat/12-reachability-scheduling`)
+- Scope / exact checks and evidence paths: Inspected `crates/graph-algorithms/src/{lib.rs,reachability.rs,scheduling.rs}`, `crates/graph-algorithms/tests/reachability_and_scheduling.rs`, `crates/graph-algorithms/Cargo.toml`, `docs/repository-map.md`, and `docs/handoffs/T05-reachability-scheduling.md` against `D23–D30`, `algorithms.md` (A6–A7), and `architecture-and-contracts.md`. Verified `#![forbid(unsafe_code)]`, std-only + `graph-core`, iterative DFS `reachable_from` excluding source, longest-path `refresh_schedule` over `Dag::topological_order`, sorted ascending batches, and 8 integration tests including BFS/Kahn oracles and `graph1`/`graph2` reference JSON.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: Independent QA on `efc7182`; prior evidence retained.
+
+### QA Gate
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `3b8e7b08-e94f-44a4-9f7c-b065845b594b`)
+- Producer session / prior handoff path: `docs/handoffs/T05-reachability-scheduling.md` (`efc7182`; REV PASS at `efc7182`)
+- Reviewed base and exact head, or artifact SHA-256: base `94d1e66`, head `efc7182` (`feat/12-reachability-scheduling`)
+- Scope / exact checks and evidence paths:
+  - `git status --short --branch` -> exit 0 (clean tree on `feat/12-reachability-scheduling`)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (50 passed: `cycle_analysis` 8, `reachability_and_scheduling` 8, `repair_and_dag` 6, `cli_smoke` 1, `input_parser` 17, `graph-core` unit 2, `graph_core` 8; 0 failed, 0 ignored)
+  - `cargo build --workspace --release --locked` -> exit 0
+  - `git diff --stat 94d1e66..efc7182` -> no `Cargo.toml`/`Cargo.lock` changes; zero `unsafe` usage in `crates/graph-algorithms/src/`.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T05 `VERIFIED` and integrate `feat/12-reachability-scheduling` into `develop` via PR (#12). Prior REV evidence retained.
