@@ -22,3 +22,29 @@
 - Deviations or pending approvals (do not silently change approved contract): none
 - Next action, prerequisite or owner: Independent REV and QA gates on `feat/14-graph-generation` before integration
 - Documentation updated: `docs/repository-map.md`, `docs/reproducibility.md`, `docs/handoffs/T06-graph-generation.md`
+
+
+## Independent gate addendum (do not rewrite producer handoff)
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `c038d210-72d5-4869-ae15-f143a400a532`)
+- Producer session / prior handoff path: `docs/handoffs/T06-graph-generation.md` (`4d62143`..`7df7c96`; IMP session `fd432338-9215-4f52-ae43-0f3ac68cb35e`)
+- Reviewed base and exact head, or artifact SHA-256: base `de32aa9`, head `7df7c96` (`feat/14-graph-generation`)
+- Scope / exact checks and evidence paths: Inspected `crates/graph-cli/Cargo.toml`, `crates/graph-cli/src/lib.rs`, `crates/graph-cli/examples/generator/mod.rs`, `crates/graph-cli/examples/generate_graphs.rs`, `crates/graph-cli/tests/graph_generation.rs`, all 5 fixtures in `data/generated/`, `docs/repository-map.md`, `docs/reproducibility.md`, and `docs/handoffs/T06-graph-generation.md` against `D43–D46`, `testing-and-evaluation.md`, and `architecture-and-contracts.md`. Verified RNG crates confined to `[dev-dependencies]`, overflow-checked bounds and Floyd's O(m) sampling without replacement, deterministic `ChaCha20Rng`, `>=50/40` structured and random fixtures, and 7 integration tests.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: Independent QA on `7df7c96`; prior evidence retained.
+
+### QA Gate
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `0af029b9-9609-49ad-9151-58315f608697`)
+- Producer session / prior handoff path: `docs/handoffs/T06-graph-generation.md` (`7df7c96`; REV PASS at `7df7c96`)
+- Reviewed base and exact head, or artifact SHA-256: base `de32aa9`, head `7df7c96` (`feat/14-graph-generation`)
+- Scope / exact checks and evidence paths:
+  - `git status --short --branch` -> exit 0 (clean tree on `feat/14-graph-generation`)
+  - `cargo tree -p graph-cli --edges normal` -> exit 0 (zero RNG crates in production `graph-cli`)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (57 passed: `cycle_analysis` 8, `reachability_and_scheduling` 8, `repair_and_dag` 6, `cli_smoke` 1, `graph_generation` 7, `input_parser` 17, `graph-core` unit 2, `graph_core` 8; 0 failed, 0 ignored)
+  - `cargo build --workspace --release --locked` -> exit 0
+  - Verified `data/generated/` fixtures (`>=50/40` structured, random digraph, random DAG) and `MANIFEST.sha256` root fixtures untouched.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T06 `VERIFIED` and integrate `feat/14-graph-generation` into `develop` via PR (#14). Prior REV evidence retained.
