@@ -5,7 +5,7 @@ Status: M00 bootstrap scaffold implemented (pending REV/QA); T01–T11 modules r
 | Area | Path / important symbols | Reads / depends on | Tests / authority |
 |---|---|---|---|
 | Workspace | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.gitignore`, `.gitattributes` | pinned `1.98.1`, edition `2024`, resolver `3`, default `graph-cli` | T00; `architecture-and-contracts.md` |
-| Core (scaffold) | `crates/graph-core/Cargo.toml`, `crates/graph-core/src/lib.rs`; planned `graph.rs`, `error.rs` | std only | T01 (`graph-core` tests; D02–13,31–35) |
+| Core | `crates/graph-core/src/{lib.rs,graph.rs,error.rs}` (`NodeId`, `Edge`, `Graph`, `Digraph`, `GraphError`) | std only | `crates/graph-core/tests/graph_core.rs` (T01; D02–13,31–35,39) |
 | Algorithms (scaffold) | `crates/graph-algorithms/Cargo.toml`, `crates/graph-algorithms/src/lib.rs`; planned `cycles.rs`, `scc.rs`, `resolution.rs`, `topology.rs`, `dag.rs`, `reachability.rs`, `scheduling.rs`, `error.rs` | `graph-core`, std only | T03–T05 (`graph-algorithms` tests; A1–A7) |
 | CLI (scaffold) | `crates/graph-cli/Cargo.toml`, `src/lib.rs`, `src/main.rs`, `tests/cli_smoke.rs`; planned `input.rs`, `output.rs`, `examples/generate_graphs.rs`, `examples/benchmark.rs` | `graph-core`, `graph-algorithms` | `cli_smoke.rs` (T00); T02, T06, T07 |
 | Fixtures | `graph1_simple_50.txt`, `graph2_complex_300.txt` (root, `-text` in `.gitattributes`); planned `data/generated/` | original byte-for-byte inputs | SHA in `MANIFEST.sha256` / `verification/reference` |
