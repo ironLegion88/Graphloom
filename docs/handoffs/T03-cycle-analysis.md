@@ -22,10 +22,25 @@
 - Documentation updated: `docs/repository-map.md`, `docs/handoffs/T03-cycle-analysis.md`, public rustdoc comments in `crates/graph-algorithms/src/`.
 
 ## Independent gate addendum (do not rewrite producer handoff)
-- Role ID and distinct session label; actual model/effort if exposed:
-- Producer session / prior handoff path:
-- Reviewed base and exact head, or artifact SHA-256:
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `788f2603-06cf-4986-bff1-d77ad31ca719`)
+- Producer session / prior handoff path: `docs/handoffs/T03-cycle-analysis.md` (commits `3c79f9c`, `40f3633`; IMP session `d54dc7c1-c791-43f6-9238-66523a42d9c7`)
+- Reviewed base and exact head, or artifact SHA-256: base `50ed8fa`, head `40f3633` (`feat/8-cycle-analysis`)
+- Scope / exact checks and evidence paths: Audited `crates/graph-algorithms/Cargo.toml`, `crates/graph-algorithms/src/{lib.rs,error.rs,scc.rs,cycles.rs}`, `crates/graph-algorithms/tests/cycle_analysis.rs`, `docs/repository-map.md`, and `docs/handoffs/T03-cycle-analysis.md` against `D14–D18`, `algorithms.md`, and `architecture-and-contracts.md`. Verified contracts, `#![forbid(unsafe_code)]`, std-only + `graph-core`, three-color DFS, Kosaraju SCC ordering, SCC-restricted canonical DFS without global visited bug or cycle cap, documented recursion/output limits, and test coverage (`n <= 3` oracle, `graph1`/`graph2` reference JSON).
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: Independent QA on `40f3633`; prior evidence retained.
+
+### QA Gate
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `d3c609ce-3e2f-4854-9d73-91db84eef0d8`)
+- Producer session / prior handoff path: `docs/handoffs/T03-cycle-analysis.md` (`40f3633`; REV PASS at `40f3633`)
+- Reviewed base and exact head, or artifact SHA-256: base `50ed8fa`, head `40f3633` (`feat/8-cycle-analysis`)
 - Scope / exact checks and evidence paths:
-- Verdict: PASS | CHANGES_REQUIRED | BLOCKED | NOT_RUN (explicit exception is not PASS)
-- Findings, severity and reproducer:
-- Next role / task; prior evidence invalidated or retained with reason:
+  - `git status --short --branch` -> exit 0 (clean tree on `feat/8-cycle-analysis`)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (36 passed: `cycle_analysis` 8, `cli_smoke` 1, `input_parser` 17, `graph-core` unit 2, `graph_core` 8; 0 failed, 0 ignored)
+  - `cargo build --workspace --release --locked` -> exit 0
+  - `git diff --stat 50ed8fa..40f3633` -> no `Cargo.toml`/`Cargo.lock` changes; zero `unsafe` usage in `crates/graph-algorithms/src/`.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T03 `VERIFIED` and integrate `feat/8-cycle-analysis` into `develop` via PR (#8). Prior REV evidence retained.
