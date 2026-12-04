@@ -1,0 +1,3 @@
+# Independent release verifier — T11
+
+Act as REL, separate from PACK. Read AGENTS, agent-workflow, START-HERE, T11 and reproducibility; inspect exact archive digest and manifest. Independently unpack into a clean location, build/test/lint, run both required commands and compare complete outputs with supplied outputs and oracle, audit report evidence and review/approval status. Report inventory, revision, exact commands, exits and PASS/CHANGES_REQUIRED/BLOCKED. Return defects to PACK or producer; never silently edit reviewed archive. No merge to main, tag, publication or submission without explicit approval.

@@ -1,0 +1,11 @@
+# Handoff package — preparation and use
+
+Extract into a fresh local directory; open that directory in Antigravity. Paste `prompts/bootstrap.md`. The bootstrap agent initializes M00 only; no Rust implementation is bundled. Keep the provided graph inputs at root. `AGENTS.md` is authoritative; `GEMINI.md` and `CLAUDE.md` are thin compatibility entry points. Graphloom is the approved name. Remote/visibility, protected-branch initial commit and any destructive Git action remain subject to owner authorization. Use the role-specific prompts after bootstrap; separate review and QA are mandatory. See docs/agent-workflow.md. Revised package changes identity and governance only; original algorithms, inputs, references, and D01–D50 choices are unchanged. The final report remains a future deliverable drafted from actual verified implementation and data, not from this package alone.
+
+## Preparation checks actually performed
+- Both original assignment PDFs, both graph text files and original global preferences copied as provided. Original final FleetMesh PDF not bundled (raw-byte access unavailable); style guide based on reviewed source passages. Copy the exact local PDF to `docs/references/FleetMesh-Report(2).pdf` before T10.
+- Independently generated full NetworkX reference data with version 3.6.1; regenerated to a fresh directory and compared byte-for-byte. Confirmed graph digests, all source IDs, 5 and 26 cycles, exact repair sets, and reference schedules. The oracle is NOT the assignment implementation and has not verified any Rust code yet.
+- Checked output comparison helper using synthetic valid data and four invalid variants. Real Rust output comparison remains pending.
+- Checked D01–D50 coverage; no Rust, Git, CI, generated graph performance measurements, official output files or report have been created. All implementation milestones pending.
+
+`MANIFEST.sha256` covers all package files except itself. Validate with `sha256sum -c MANIFEST.sha256` from the extracted root before modifying files. These hashes establish integrity of this handoff, not a final source revision. Do not publish provided coursework or private references without authorization. No credentials included. See `docs/START-HERE.md` for remaining blockers and next step.
