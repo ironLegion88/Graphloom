@@ -24,10 +24,25 @@
 - Documentation updated: `docs/repository-map.md`, `docs/handoffs/T04-cycle-repair-dag.md`, rustdoc on all new public items.
 
 ## Independent gate addendum (do not rewrite producer handoff)
-- Role ID and distinct session label; actual model/effort if exposed: 
-- Producer session / prior handoff path: 
-- Reviewed base and exact head, or artifact SHA-256: 
-- Scope / exact checks and evidence paths: 
-- Verdict: PASS | CHANGES_REQUIRED | BLOCKED | NOT_RUN (explicit exception is not PASS)
-- Findings, severity and reproducer: 
-- Next role / task; prior evidence invalidated or retained with reason: 
+- Role ID and distinct session label; actual model/effort if exposed: REV (independent subagent session `72f2b1bd-de8b-4aff-8bec-5e30a0647511`)
+- Producer session / prior handoff path: `docs/handoffs/T04-cycle-repair-dag.md` (commits `17806f8`, `e853eab`; IMP session `67a5412c-f89b-4a68-8ab9-f8244d775dd0`)
+- Reviewed base and exact head, or artifact SHA-256: base `dfee512`, head `e853eab` (`feat/10-cycle-repair-dag`)
+- Scope / exact checks and evidence paths: Audited `crates/graph-algorithms/src/{lib.rs,topology.rs,dag.rs,resolution.rs}`, `crates/graph-algorithms/tests/repair_and_dag.rs`, `crates/graph-algorithms/Cargo.toml`, `docs/repository-map.md`, and `docs/handoffs/T04-cycle-repair-dag.md` against `D19–D22, D36`, `algorithms.md`, and `architecture-and-contracts.md`. Verified `#![forbid(unsafe_code)]`, std-only + `graph-core`, private fields/no `&mut Graph` exposure on `Dag`/`CycleResolution`, Kahn FIFO topological sort, ascending `0..n` DFS back-edge repair, semantic loss docs, and 6 integration tests (`graph1` 5 removed edges, `graph2` 21 removed edges).
+- Verdict: PASS
+- Findings, severity and reproducer: None blocking.
+- Next role / task; prior evidence invalidated or retained with reason: Independent QA on `e853eab`; prior evidence retained.
+
+### QA Gate
+- Role ID and distinct session label; actual model/effort if exposed: QA (independent subagent session `c285978b-2556-463f-9a59-217579f78e58`)
+- Producer session / prior handoff path: `docs/handoffs/T04-cycle-repair-dag.md` (`e853eab`; REV PASS at `e853eab`)
+- Reviewed base and exact head, or artifact SHA-256: base `dfee512`, head `e853eab` (`feat/10-cycle-repair-dag`)
+- Scope / exact checks and evidence paths:
+  - `git status --short --branch` -> exit 0 (clean tree on `feat/10-cycle-repair-dag`)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (42 passed: `cycle_analysis` 8, `repair_and_dag` 6, `cli_smoke` 1, `input_parser` 17, `graph-core` unit 2, `graph_core` 8; 0 failed, 0 ignored)
+  - `cargo build --workspace --release --locked` -> exit 0
+  - `git diff --stat dfee512..e853eab` -> no `Cargo.toml`/`Cargo.lock` changes; zero `unsafe` usage in `crates/graph-algorithms/src/`.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T04 `VERIFIED` and integrate `feat/10-cycle-repair-dag` into `develop` via PR (#10). Prior REV evidence retained.
