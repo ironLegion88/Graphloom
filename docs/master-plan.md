@@ -12,8 +12,8 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 | M05 / T05 Reachability + scheduling | T04 | INTEGRATED | `develop` `de32aa9` (PR #13, issue #12); `docs/handoffs/T05-reachability-scheduling.md` (REV PASS, QA PASS) |
 | M06 / T06 Graph generation | T01 | INTEGRATED | `develop` `3f0442a` (PR #15, issue #14); `docs/handoffs/T06-graph-generation.md` (REV PASS, QA PASS) |
 | M07 / T07 CLI integration | T02,T03,T04,T05 | INTEGRATED | `develop` `f3fd2d4` (PR #17, issue #16); `docs/handoffs/T07-cli-integration.md` (REV PASS, QA PASS) |
-| M07 / T08 Independent QA | T06,T07 | VERIFIED | issue #18, `chore/18-independent-qa` `2e4a6af`; `docs/handoffs/T08-independent-qa.md` (QA PASS, REV PASS) |
-| M08 / T09 Evaluation + official output | T08 | PENDING | — |
+| M07 / T08 Independent QA | T06,T07 | INTEGRATED | `develop` `734871b` (PR #19, issue #18); `docs/handoffs/T08-independent-qa.md` (QA PASS, REV PASS) |
+| M08 / T09 Evaluation + official output | T08 | VERIFIED | issue #20, `feat/20-evaluation-outputs` `1fcdd7a`; `docs/handoffs/T09-evaluation.md` (QA PASS, REV PASS) |
 | M09 / T10 Report drafting and compilation | T09 | PENDING | — |
 | M09 / T11 Release/package review | T10 | PENDING | — |
 
