@@ -1,0 +1,19 @@
+name: Task
+description: Track a bounded milestone task or bug fix
+title: "[TXX] "
+labels: []
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      placeholder: e.g. T01
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Acceptance Criteria
+      description: Reference the relevant section of docs/master-plan.md and docs/specification.md.
+    validations:
+      required: true

@@ -1,0 +1,32 @@
+# Build artifacts
+/target/
+
+# Python virtual environments and caches
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+
+# Logs, temporary files, and backups
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Credentials and local environment files
+.env
+.env.*
+*.pem
+*.key
+*.secret
+
+# Local evaluation runs and generated official outputs (reproducible at T09)
+/runs/
+/output_graph1.txt
+/output_graph2.txt
+
+# Private reference documents and personal config snapshots (keep local only)
+/docs/references/*.pdf
+/docs/references/global-CLAUDE.md
