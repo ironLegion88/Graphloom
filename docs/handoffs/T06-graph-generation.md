@@ -1,0 +1,24 @@
+# Handoff — T06 Graph generation
+
+- Task/issue/PR: `T06` / GitHub issue `#14` / PR pending
+- State: implemented
+- Branch, HEAD, base revision, dirty state: `feat/14-graph-generation`, code HEAD `99105a8` (handoff commit follows), base `de32aa9`, clean working tree before handoff commit
+- Scope and approved decisions: D43–D46 (programmatic structured families, seeded `G(n,m)` and random DAG without unbounded rejection, targeted cycle fixtures, `ChaCha20Rng` via `rand = "0.10.4"` and `rand_chacha = "0.10.0"` confined to `graph-cli` `[dev-dependencies]`, zero RNG in production `graph-cli` binary)
+- Actual changes and paths/symbols:
+  - `crates/graph-cli/Cargo.toml`, `Cargo.lock`: added `rand = "0.10.4"` and `rand_chacha = "0.10.0"` under `[dev-dependencies]`
+  - `crates/graph-cli/examples/generator/mod.rs`: `SelfLoopPolicy`, `GenerationError`, `max_directed_edges`, `max_dag_edges`, `random_directed_graph`, `random_dag`, `structured_mixed_graph`, `chain_dag`, `star_dag`, `layered_dag`, `disjoint_rings`, `targeted_overlapping_cycles`, `write_graph_text`, `save_graph_file`
+  - `crates/graph-cli/examples/generate_graphs.rs`: CLI example supporting curated suite (`--out-dir data/generated`) and parameterized single-graph generation (`--kind ... --out ...`)
+  - `data/generated/`: `structured_mixed_56.txt` (N=56, M=60), `random_digraph_50_50_seed42.txt` (N=50, M=50, allow self-loops, seed 42), `random_dag_50_65_seed43.txt` (N=50, M=65, seed 43), `random_dag_300_492_seed44.txt` (N=300, M=492, seed 44), `targeted_overlapping_cycles.txt` (N=10, M=13)
+  - `crates/graph-cli/tests/graph_generation.rs`: 7 integration tests covering structured properties, family helpers, seeded reproducibility, self-loop policy, 100% dense saturation without unbounded rejection, DAG acyclicity, impossible edge counts, and saved fixture round-trips
+  - `docs/repository-map.md`, `docs/reproducibility.md`: updated with T06 symbols, commands, RNG versions, seeds, and generated fixtures
+- Exact verification commands, results/exit status and evidence paths:
+  - `cargo tree -p graph-cli --edges normal` -> exit 0 (production `graph-cli` depends only on `graph-algorithms` and `graph-core`)
+  - `cargo run -p graph-cli --example generate_graphs -- --out-dir data/generated` -> exit 0 (generated 5 fixtures)
+  - `cargo fmt --all -- --check` -> exit 0
+  - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` -> exit 0
+  - `cargo test --workspace --all-targets --locked` -> exit 0 (all tests passed: `graph-core` 2+8, `graph-algorithms` 8+8+6, `graph-cli` 1+7+17)
+  - `cargo build --workspace --release --locked` -> exit 0
+- Known limitations / failed approaches / unresolved blockers: none
+- Deviations or pending approvals (do not silently change approved contract): none
+- Next action, prerequisite or owner: Independent REV and QA gates on `feat/14-graph-generation` before integration
+- Documentation updated: `docs/repository-map.md`, `docs/reproducibility.md`, `docs/handoffs/T06-graph-generation.md`
