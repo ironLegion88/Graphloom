@@ -28,6 +28,13 @@ Curated `data/generated/` fixtures:
 - `data/generated/random_dag_300_492_seed44.txt`: `kind=random-dag`, `N=300`, `M=492`, `self_loops=forbid`, `seed=44`.
 - `data/generated/targeted_overlapping_cycles.txt`: `kind=targeted-cycles`, `N=10`, `M=13`, deterministic (overlapping 3-cycles, self-loops, 2-cycle, outgoing tail, isolate).
 
+## Benchmarks (D49)
+Run the release-mode phase-by-phase benchmark harness from the workspace root:
+```sh
+cargo run --release -p graph-cli --example benchmark
+```
+Optional flags: `--warmups <N>` (default `3`, min `3`), `--iterations <N>` (default `11`, min `11`), `--suite <all|fixtures|generated>` (default `all`), `--max-cyclic-scc <N>` (default `32`, skips `enumerate_cycles` and `write_analysis` with an explicit reason when the largest cyclic SCC exceeds `N` nodes). Timings use `std::time::Instant` and `std::hint::black_box`; `write_analysis` is measured into an in-memory `Vec<u8>` sink without disk or terminal I/O.
+
 ## Independent fixture oracle (development only)
 From package root, with Python available, use isolated venv (no global installs without approval):
 ```sh
