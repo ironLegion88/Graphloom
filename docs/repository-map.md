@@ -1,0 +1,23 @@
+# Repository map — Graphloom
+
+Status: M00 bootstrap scaffold implemented (pending REV/QA); T01–T11 modules remain planned. Update map to actual symbols and paths after each integrated task. Keep map concise, no source duplication.
+
+| Area | Path / important symbols | Reads / depends on | Tests / authority |
+|---|---|---|---|
+| Workspace | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.gitignore`, `.gitattributes` | pinned `1.98.1`, edition `2024`, resolver `3`, default `graph-cli` | T00; `architecture-and-contracts.md` |
+| Core (scaffold) | `crates/graph-core/Cargo.toml`, `crates/graph-core/src/lib.rs`; planned `graph.rs`, `error.rs` | std only | T01 (`graph-core` tests; D02–13,31–35) |
+| Algorithms (scaffold) | `crates/graph-algorithms/Cargo.toml`, `crates/graph-algorithms/src/lib.rs`; planned `cycles.rs`, `scc.rs`, `resolution.rs`, `topology.rs`, `dag.rs`, `reachability.rs`, `scheduling.rs`, `error.rs` | `graph-core`, std only | T03–T05 (`graph-algorithms` tests; A1–A7) |
+| CLI (scaffold) | `crates/graph-cli/Cargo.toml`, `src/lib.rs`, `src/main.rs`, `tests/cli_smoke.rs`; planned `input.rs`, `output.rs`, `examples/generate_graphs.rs`, `examples/benchmark.rs` | `graph-core`, `graph-algorithms` | `cli_smoke.rs` (T00); T02, T06, T07 |
+| Fixtures | `graph1_simple_50.txt`, `graph2_complex_300.txt` (root, `-text` in `.gitattributes`); planned `data/generated/` | original byte-for-byte inputs | SHA in `MANIFEST.sha256` / `verification/reference` |
+| Oracle | `verification/oracle.py`, `verification/compare_output.py`, `verification/reference/*.json` | Python NetworkX (dev only) | full reference cycle/repair/schedules |
+| Evaluation | `runs/<id>/`, `output_graph1.txt`, `output_graph2.txt` (gitignored until T09) | final verified Rust revision | `reproducibility.md` |
+| Report | planned `report/` source/assets/PDF, `docs/report-guide.md` | design + implementation + evidence | claim audit, review |
+| CI & templates | `.github/workflows/ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/task.yml` | pinned `1.98.1` | workspace fmt/clippy/test/build |
+| Handoffs | `docs/handoffs/T00-bootstrap.md` | `docs/handoff-template.md` | `docs/agent-workflow.md` |
+
+Abbreviated `.../src` paths refer to `crates/graph-algorithms/src`. All crates use Rust library module names with underscores in imports. No workspace-level integration-test directory unless a real package hosts tests; put tests in owning crate (`crates/<crate>/tests/`), use `CARGO_MANIFEST_DIR`-relative fixture paths or helper. For CLI tests use Cargo's binary environment variable or documented root run. Use `rg` targeted by symbol/module, not broad whole-repo reading. Keep links and commands aligned with actual code. If a crate splits or symbols change, update this map and request approval for public contract changes.
+
+## Document navigation
+`identity.md` owns naming; `agent-workflow.md` owns mandatory role gates, delegation and session fallback. `prompts/` has distinct role prompts. See handoff template for revision-bound records.
+
+`AGENTS.md` instructions → `START-HERE.md` current snapshot → `master-plan.md` task → `specification.md` behavior → `architecture-and-contracts.md` interfaces → `algorithms.md` implementation/proofs → `design-decisions.md` rationale by ID → `testing-and-evaluation.md` checks → `reproducibility.md` commands/evidence → `report-guide.md` draft → `roadmap.md` deferred work. PDFs under references are original assignment authority. `prompts/` are reusable task entry points, not replacement policies.

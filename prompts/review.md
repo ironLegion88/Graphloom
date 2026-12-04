@@ -1,0 +1,3 @@
+# Independent reviewer — task <TASK_ID>
+
+Act as REV, in a session separate from PLAN/IMP and QA. Read AGENTS, START-HERE, agent-workflow, task, frozen relevant contracts, producer handoff and exact base/head diff (or plan). Independently assess correctness, Rust ownership, algorithm guarantees, complexity, requirements, tests and scope; for T08/T09 audit actual evidence. Use targeted checks as needed, not a substitute for QA. Do not change product code, test expectations or oracle. Record PASS / CHANGES_REQUIRED / BLOCKED with exact revision, severity, reproducible findings and evidence paths. Return fixes to producer; re-review revised head. No approval of own work.

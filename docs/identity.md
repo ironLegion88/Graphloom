@@ -1,0 +1,5 @@
+# Graphloom — project identity
+
+Approved project/repository label: **Graphloom** / `graphloom`. Root is the directory opened in Antigravity; initialize in place, never create a nested project. This does not rename the approved Rust crates (`graph-core`, `graph-algorithms`, `graph-cli`) or alter required Cargo invocation, contracts, input/output names or decisions.
+
+Provisional product family (future, not v1 scope): Graphloom Core (Rust foundation), Graphloom Engine (algorithms), Graphloom Lab (experiments), Graphloom Studio (visual editor/playground), Graphloom Academy (guided learning). Potential metaphors: Thread = connection, Weave = graph composition, Pattern = template, Shuttle = traversal/stepper, Loom = workspace, Spool = collection or trace. Retain standard graph terminology for learning; metaphors are not technical API contracts. No design assets, UI, algorithm instrumentation, crate changes or registry/domain/trademark claims now. Naming availability not checked; future names and visual language deferred for explicit design review.

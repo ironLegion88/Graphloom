@@ -1,0 +1,46 @@
+# Graphloom — independent agent workflow (authoritative)
+
+Applies to all milestones including T00. AGENTS.md governs permissions and Git; this document governs roles, delegation and review gates. Same model is allowed across roles only in distinct agent instances/fresh sessions for the same change. No model availability is assumed. A single agent switching its role label or reflecting on its own work is not independent. Do not silently downgrade independence to meet a deadline. User may explicitly accept an exception, recorded as an exception, never as independent verification.
+
+## Role contracts
+
+| ID / role | Owns | Must not |
+|---|---|---|
+| ORCH / Orchestrator | Select tasks, dispatch roles, track approvals and dependency gates, reconcile handoffs, integrate through authorized GitHub workflow, update shared state | Routinely implement delegated work, substitute own opinion for review/QA, change frozen choices, bypass approval |
+| PLAN / Planner | Scoped implementation/test/evaluation plans within D01–D50, identify ambiguities, recommend solutions | Implement task under planning review, authorize own plan, change approved decisions |
+| IMP / Implementer | Code, task-local tests, docs, coherent commits, fixes responding to findings | Approve own change, write reviewer/QA verdict, alter oracle or tests to fit output |
+| REV / Reviewer | Independent technical review of plan, diff, invariants, proof, ownership, complexity, scope; re-review fixes | Edit reviewed product code or expectations, sign off own authored work, impersonate QA |
+| QA / QA and evaluation | Independent checks on exact revision, regression/differential tests, oracle verification, T09 measurements and evidence | Fix production code or change expected results to obtain pass, certify own production implementation, substitute synthetic outputs |
+| REPORT / Report author | Draft editable report and compile PDF using actual verified evidence and style guide | Approve own report, change evidence/code to fit prose, invent facts or experiences |
+| RREV / Report reviewer | Independently audit claims, reasoning, evidence, citations and every rendered page; review corrections | Write or silently fix the report under review, approve own prose, assert human approval |
+| PACK / Release preparer | Assemble draft archive from exact verified revision and report, manifest and inventory | Sign off own package, submit or publish without approval |
+| REL / Release verifier | Independently unpack, run clean checks, verify archive contents/digests, report and approval status | Modify the archive under review, approve own package, merge/tag/publish/submit without explicit permission |
+
+The orchestrator may be PACK for T11, but REL must be a different session and must not have produced the package. REVIEW and QA must be separate from IMP and each other for a change; REPORT and RREV must be separate. A reviewer may review more than one task. QA may run measurements at T09 after checking the integrated implementation, but REV independently checks the evidence interpretation; final REL independently reproduces required outputs. PLAN and REV must be separate for new substantive plans; for a frozen task with sufficient existing plan, reuse it rather than creating a new one. No need for nine agents running concurrently. A single developer may launch sessions sequentially. Human approval remains distinct from all agent verdicts.
+
+## Model allocation (Gemini / Antigravity first)
+
+Select from actually available models and reasoning settings in the installed tool. Prefer a strong reasoning model for PLAN, REV, RREV and difficult QA; efficient capable coding model for IMP and routine QA; capable coordinating model for ORCH; capable long-form model for REPORT. REL needs reliable coding and evidence checks. Record actual model/settings and any substitutions; do not fabricate tool names, model availability or delegation. Exact model assignments can be set by the maintainer after seeing available options; until then use separate sessions even with the same model. Ask before substituting a maintainer-mandated model. Avoid consuming high reasoning effort on mechanical tasks.
+
+## Gate sequence
+
+1. ORCH checks tracker, Git, existing evidence and prerequisites. Assign one bounded task to a named instance using task ID, exact base, allowed paths, relevant spec sections and acceptance criteria. For substantive new plan, PLAN prepares it and REV independently checks it; reuse already approved plan otherwise. Escalate actual design ambiguities to human.
+2. IMP (or relevant producer) works in own branch/worktree and records revision, diff, tests and handoff. Status IMPLEMENTED, not VERIFIED. No self-approval.
+3. REV receives actual diff/base/head, task and untouched producer handoff, checks independently, records PASS / CHANGES_REQUIRED / BLOCKED with evidence and severity. Return findings to IMP, not reviewer edits. Re-review amended head; if diff unchanged, record why earlier evidence remains valid.
+4. QA in separate session executes task-specific checks and workspace integration gates on exact candidate revision; record commands, exit codes, failures/skips and evidence. If failure, hand back to IMP; repeat affected review/QA after correction. T08 is additional full integrated independent QA, not a replacement for per-task gates. T09 records official evaluation evidence; REV audits that evidence before T10.
+5. ORCH records producer/reviewer/QA roles and verdicts bound to base/head; only then mark VERIFIED and integrate if authorized. For merge commit/new integration revision, run integration checks and record HEAD; invalidate stale evidence if substantive changes/conflicts occur. Mark INTEGRATED only on actual authorized integration. Never merge protected branches locally. Never delete remote branches without approval. T00 may stop at local implemented scaffold pending independent review/QA; no T01 until T00 gates complete.
+6. T10 REPORT produces source/PDF; RREV reviews actual PDF and source/claim map, returns findings to REPORT, then signs off revised digest. Human review/approval remains pending unless explicit. T11 PACK assembles draft archive; REL independently unpacks/rebuilds/runs/compares and verifies exact digest. No course submission or publication without permission. Release readiness and human approval are distinct.
+
+For T08 QA produces test evidence, REV reviews evidence independently, ORCH verifies status; for T09 QA produces run evidence, REV audits methodology, counts and conclusions. Do not require a second full QA run of identical evidence solely for ceremonial duplication. For report and packaging, RREV and REL respectively provide the artifact-specific independent gate rather than running unrelated algorithm checks. For trivial docs changes, independent review can be short and QA may be scoped to link/diff checks; record what was and was not checked. No waiver by default.
+
+## Handoff and review record
+
+Use `docs/handoff-template.md`. For each gate retain task, role, distinct session label (local ID is enough), actual model/effort if exposed, base/head revision (or artifact SHA-256 for report/archive), scope, input paths, exact commands/results and evidence paths, verdict, findings, next action. Internal records may include role identifiers; public Git text remains project-oriented under AGENTS.md. Keep producer handoff unchanged; add brief reviewer/QA addenda in task-specific files. ORCH owns shared tracker and current state; not every delegate rewrites them. Preserve old review records rather than overwriting evidence on fix. Record context usage only if tool exposes it.
+
+## Antigravity delegation / manual fallback
+
+ORCH first checks whether independent agent/session delegation is actually possible. If available, dispatch one bounded task per independent instance, not multiple personas in one context. If unavailable, stop at handoff and tell maintainer exact role prompt, task ID, revision and paths for a new Antigravity conversation/session. Maintainer opens new sessions for PLAN/IMP/REV/QA as needed, then returns to ORCH or a fresh coordinator with repository evidence. ORCH must not claim delegation happened unless it did. Missing reviewer/QA is a blocker, not a pass. Explicit maintainer exception may permit progression but must remain labeled unverified or exception for the waived gate.
+
+## Context and concurrency
+
+Read AGENTS, START-HERE, own task and role contract; use repo map, targeted code and evidence. Never replay entire conversations or copy full oracle JSON into prompt. Pass exact paths, hashes and concise findings. Prefer one bounded task per delegate, keep output summary short and store logs in task/evidence dirs. Avoid polling; wait for actual completion or user-supplied handoff. At context pressure checkpoint with handoff and resume fresh; no hidden background assumptions. Use separate worktrees/branches for independent parallel tasks only once common APIs stable; no simultaneous edits to shared tracker, frozen docs or same files. ORCH coordinates one integration at a time. No duplicated investigation unless prior evidence invalid or independent verification requires it.
