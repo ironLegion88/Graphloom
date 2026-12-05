@@ -294,7 +294,7 @@ The SCC preprocessing costs $O(V+E)$ time and space. The canonical backtracking 
   \draw[e] (n10) -- (n14);
   \draw[e] (n12) -- (n18);
   \draw[rem] (n14) -- node[below, sloped, yshift=-2pt, font=\scriptsize\color{amberaccent}] {removed (back)} (n18);
-  \draw[e, bend right=48] (n18) to node[above, yshift=2pt, font=\scriptsize\color{slate}] {retained tree edge (visited from $2 \to 4 \to 10$ or $0 \to \dots \to 18$)} (n10);
+  \draw[e, bend right=48] (n18) to node[above, yshift=2pt, font=\scriptsize\color{slate}] {retained tree edge (visited via $0 \to 5 \to 11 \to 12 \to 18 \to 10$)} (n10);
 \end{tikzpicture}
 \caption{Overlapping cycles in \texttt{graph1\_simple\_50.txt}: \texttt{10 -> 12 -> 18 -> 10} and \texttt{10 -> 14 -> 18 -> 10}. Because ascending DFS reaches \texttt{18} via \texttt{12} before \texttt{10} is exited, \texttt{10 -> 12} and \texttt{14 -> 18} are classified as back edges and removed, rather than the single shared edge \texttt{18 -> 10} \ev{VERIFIED}.}
 \label{fig:overlapping-cycles}
@@ -575,7 +575,7 @@ Graphloom delivers a modular, memory-safe Rust foundation for directed dependenc
 \caption{Claim-to-Evidence Matrix linking report claims to verified code symbols, runs, and revision \texttt{236d918}.}
 \label{tab:claim-matrix}
 \scriptsize
-\begin{tabularx}{\linewidth}{@{}X l >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{2.9cm} l@{}}
+\begin{tabularx}{\linewidth}{@{}X l >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.3cm} l@{}}
 \toprule
 \textbf{Claim} & \textbf{Label} & \textbf{Source / Run} & \textbf{Code Symbol} & \textbf{Status} \\
 \midrule
@@ -600,7 +600,7 @@ cargo run --release --locked -- graph1_simple_50.txt
 cargo run --release --locked -- graph2_complex_300.txt
 cargo run --release --locked -p graph-cli --example benchmark
 \end{lstlisting}
-To recompile this report PDF cleanly from \texttt{report/} (MiKTeX \texttt{pdflatex} 4.27):
+To recompile this report PDF cleanly from the repository root (MiKTeX \texttt{pdflatex} 4.27):
 \begin{lstlisting}
 pdflatex -interaction=nonstopmode -disable-installer -jobname=Graphloom-Report -output-directory=report report/main.tex
 pdflatex -interaction=nonstopmode -disable-installer -jobname=Graphloom-Report -output-directory=report report/main.tex
