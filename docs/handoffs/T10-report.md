@@ -23,3 +23,12 @@
 - Next action, prerequisite or owner: `RREV` independent re-audit of T10 report (`8ff32b8` + this handoff), followed by owner review/approval before integration and T11 packaging.
 - Documentation updated: `docs/repository-map.md`, `docs/handoffs/T10-report.md`.
 
+
+## Independent gate addendum (do not rewrite producer handoff)
+- Role ID and distinct session label; actual model/effort if exposed: RREV (independent subagent session `384aeca7-8714-4303-95a5-a87449aa8f99`)
+- Producer session / prior handoff path: `docs/handoffs/T10-report.md` (`9578514`, `28e390e`, `8ff32b8`, `0b4a466`; REPORT session `c4685c7b-ed4b-4eb4-9646-a7afd5bcae0b`)
+- Reviewed base and exact head, or artifact SHA-256: base `236d918`, head `0b4a466` (report commit `8ff32b8`), PDF SHA-256 `1234D5154C04FC8F52ECCCF37CAD48A810056CB2452B4EC8F94DEB6AF7DBF99E` (`report/Graphloom-Report.pdf`, 14 pages)
+- Scope / exact checks and evidence paths: Audited `report/main.tex`, all 14 rendered pages of `report/Graphloom-Report.pdf`, `docs/repository-map.md`, `docs/handoffs/T10-report.md`, `docs/handoffs/T08-independent-qa.md`, `docs/handoffs/T09-evaluation.md`, and `runs/t09-eval/{manifest.md,benchmark.txt}` against `docs/report-guide.md`. Initial pass flagged 3 minor findings (Table 7 column overlap, Appendix A build directory text, Figure 2 `18 -> 10` edge label); all 3 fixed at `8ff32b8` and re-verified on revised PDF.
+- Verdict: PASS
+- Findings, severity and reproducer: None remaining (3 initial minor findings resolved). Note: owner review and explicit human approval remain required before submission.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T10 `VERIFIED`, integrate `feat/22-report-draft` into `develop` via PR (#22), and proceed to doc polish + T11 draft archive preparation. Prior evidence retained.
