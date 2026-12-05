@@ -1,6 +1,6 @@
 # Reproducibility and release runbook
 
-Status: commands below planned until M00/T07 verify. Run from workspace root unless indicated. Preserve exact original file names/bytes. Do not distribute coursework or personal references publicly without approval. If private files omitted from remote, restore local copies before tests/report and validate hashes from independent reference.
+Status: verified through T09/T10 on `develop`. Run from workspace root unless indicated. Preserve exact original file names/bytes. Do not distribute coursework or personal references publicly without approval. If private files omitted from remote, restore local copies before tests/report and validate hashes from independent reference.
 
 ## Environment and build
 Record `rustc -Vv`, `cargo -V`, `rustup show active-toolchain`, OS/CPU. M00 pin exact verified stable and install missing components only as authorized; root `Cargo.lock` generated and tracked. CI uses same toolchain; record actual steps. Commands after bootstrap:

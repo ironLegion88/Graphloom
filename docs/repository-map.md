@@ -1,6 +1,6 @@
 # Repository map — Graphloom
 
-Status: M00 bootstrap scaffold implemented (pending REV/QA); T01–T11 modules remain planned. Update map to actual symbols and paths after each integrated task. Keep map concise, no source duplication.
+Status: T00–T10 implemented, verified, and integrated on `develop`; T11 release packaging pending. Update map to actual symbols and paths after each integrated task. Keep map concise, no source duplication.
 
 | Area | Path / important symbols | Reads / depends on | Tests / authority |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Status: M00 bootstrap scaffold implemented (pending REV/QA); T01–T11 modules r
 | Evaluation | `runs/<id>/`, `output_graph1.txt`, `output_graph2.txt` (gitignored until T09) | final verified Rust revision | `reproducibility.md` |
 | Report | `report/main.tex`, `report/Graphloom-Report.pdf`, `docs/report-guide.md` | design + implementation + T09 evidence (`236d918`) | claim audit, `RREV` review (T10) |
 | CI & templates | `.github/workflows/ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/task.yml` | pinned `1.98.1` | workspace fmt/clippy/test/build |
-| Handoffs | `docs/handoffs/T00-bootstrap.md` | `docs/handoff-template.md` | `docs/agent-workflow.md` |
+| Handoffs | `docs/handoffs/T00-bootstrap.md` – `docs/handoffs/T10-report.md` | `docs/handoff-template.md` | `docs/agent-workflow.md` |
 
 Abbreviated `.../src` paths refer to `crates/graph-algorithms/src`. All crates use Rust library module names with underscores in imports. No workspace-level integration-test directory unless a real package hosts tests; put tests in owning crate (`crates/<crate>/tests/`), use `CARGO_MANIFEST_DIR`-relative fixture paths or helper. For CLI tests use Cargo's binary environment variable or documented root run. Use `rg` targeted by symbol/module, not broad whole-repo reading. Keep links and commands aligned with actual code. If a crate splits or symbols change, update this map and request approval for public contract changes.
 
