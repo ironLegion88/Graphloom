@@ -15,7 +15,7 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 | M07 / T08 Independent QA | T06,T07 | INTEGRATED | `develop` `734871b` (PR #19, issue #18); `docs/handoffs/T08-independent-qa.md` (QA PASS, REV PASS) |
 | M08 / T09 Evaluation + official output | T08 | INTEGRATED | `develop` `236d918` (PR #21, issue #20); `docs/handoffs/T09-evaluation.md` (QA PASS, REV PASS) |
 | M09 / T10 Report drafting and compilation | T09 | INTEGRATED | `develop` `0e80813` (PR #23, issue #22); `docs/handoffs/T10-report.md` (RREV PASS) |
-| M09 / T11 Release/package review | T10 | PENDING | — |
+| M09 / T11 Release/package review | T10 | VERIFIED | issue #25, `chore/25-release-prep` `7cf287b`; `docs/handoffs/T11-release-prep.md` (REL PASS) |
 
 ## Task contracts
 

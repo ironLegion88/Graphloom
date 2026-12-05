@@ -22,10 +22,15 @@
 - Documentation updated: `docs/handoffs/T11-release-prep.md`.
 
 ## Independent gate addendum (do not rewrite producer handoff)
-- Role ID and distinct session label; actual model/effort if exposed:
-- Producer session / prior handoff path:
-- Reviewed base and exact head, or artifact SHA-256:
+- Role ID and distinct session label; actual model/effort if exposed: REL (independent subagent session `e152a7a3-5ea1-46df-817d-018bbe730217`)
+- Producer session / prior handoff path: `docs/handoffs/T11-release-prep.md` (`7cf287b`; PACK by ORCH)
+- Reviewed base and exact head, or artifact SHA-256: `chore/25-release-prep` `7cf287b`; archive SHA-256 `49FF0174D5164F7D5484629118429A1A0D3E915FE495B144497F92138087C1AE` (`runs/t11-release/Graphloom-submission-draft.zip`, 63 entries)
 - Scope / exact checks and evidence paths:
-- Verdict: PASS | CHANGES_REQUIRED | BLOCKED | NOT_RUN (explicit exception is not PASS)
-- Findings, severity and reproducer:
-- Next role / task; prior evidence invalidated or retained with reason:
+  - Verified archive SHA-256 and 63-entry inventory (confirmed absence of `target/`, `.git/`, `.venv/`, `runs/`, `docs/references/`, `docs/handoffs/`, `prompts/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `PACKAGE-NOTES.md`, `.env*`).
+  - Unpacked into `$env:TEMP\graphloom-rel-check` and ran: `cargo fmt --all -- --check` (exit 0), `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` (exit 0), `cargo test --workspace --all-targets --locked` (exit 0; 67 passed, 0 failed, 0 ignored), `cargo build --workspace --release --locked` (exit 0).
+  - Ran `cargo run --release --locked -- graph1_simple_50.txt` and `graph2_complex_300.txt` inside unpacked archive; stdout SHA-256 matched `output_graph1.txt` (`13ACF297B98D6FDF83B83198461A13202DC4EEC9D831E2C2C35CFF3AFC2D2DCC`) and `output_graph2.txt` (`5EC717C543FE7C5543C0E50885630CEEBA143DC7EAA7A43BD800672E395B65D2`) byte-for-byte; `report/Graphloom-Report.pdf` SHA-256 matched `1234D5154C04FC8F52ECCCF37CAD48A810056CB2452B4EC8F94DEB6AF7DBF99E`.
+  - Cleaned up `$env:TEMP\graphloom-rel-check`.
+- Verdict: PASS
+- Findings, severity and reproducer: None.
+- Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T11 `VERIFIED`, integrate `chore/25-release-prep` into `develop` via PR (#25), and await explicit owner approval for `develop` -> `main` merge, tag/release, or course submission.
+
