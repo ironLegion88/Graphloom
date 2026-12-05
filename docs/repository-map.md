@@ -11,7 +11,7 @@ Status: M00 bootstrap scaffold implemented (pending REV/QA); T01–T11 modules r
 | Fixtures | `graph1_simple_50.txt`, `graph2_complex_300.txt` (root, `-text` in `.gitattributes`), `data/generated/{structured_mixed_56.txt,random_digraph_50_50_seed42.txt,random_dag_50_65_seed43.txt,random_dag_300_492_seed44.txt,targeted_overlapping_cycles.txt}` | original byte-for-byte inputs + generated fixtures | SHA in `MANIFEST.sha256` / `verification/reference`; `graph_generation.rs` |
 | Oracle | `verification/oracle.py`, `verification/compare_output.py`, `verification/reference/*.json` | Python NetworkX (dev only) | full reference cycle/repair/schedules |
 | Evaluation | `runs/<id>/`, `output_graph1.txt`, `output_graph2.txt` (gitignored until T09) | final verified Rust revision | `reproducibility.md` |
-| Report | planned `report/` source/assets/PDF, `docs/report-guide.md` | design + implementation + evidence | claim audit, review |
+| Report | `report/main.tex`, `report/Graphloom-Report.pdf`, `docs/report-guide.md` | design + implementation + T09 evidence (`236d918`) | claim audit, `RREV` review (T10) |
 | CI & templates | `.github/workflows/ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/task.yml` | pinned `1.98.1` | workspace fmt/clippy/test/build |
 | Handoffs | `docs/handoffs/T00-bootstrap.md` | `docs/handoff-template.md` | `docs/agent-workflow.md` |
 

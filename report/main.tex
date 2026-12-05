@@ -1,0 +1,680 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=0.82in, top=0.95in, bottom=0.9in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+\usepackage[hidelinks]{hyperref}
+
+% Palette inspired by clean technical systems reports
+\definecolor{slate}{HTML}{1F4E79}
+\definecolor{steel}{HTML}{3B6E9C}
+\definecolor{tealaccent}{HTML}{2B7A78}
+\definecolor{amberaccent}{HTML}{C05621}
+\definecolor{bglight}{HTML}{F4F6F9}
+\definecolor{rulegray}{HTML}{CBD5E1}
+\definecolor{textmuted}{HTML}{475569}
+
+% Section formatting (standard LaTeX \@startsection, no titlesec)
+\makeatletter
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+  {-2.2ex \@plus -0.5ex \@minus -.2ex}%
+  {0.9ex \@plus.2ex}%
+  {\normalfont\Large\bfseries\color{slate}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-1.6ex \@plus -0.4ex \@minus -.2ex}%
+  {0.6ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{steel}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-1.2ex \@plus -0.3ex \@minus -.2ex}%
+  {0.4ex \@plus .1ex}%
+  {\normalfont\normalsize\bfseries\color{textmuted}}}
+\makeatother
+
+% Headers (standard LaTeX myheadings, no fancyhdr)
+\pagestyle{myheadings}
+\markright{\footnotesize\textcolor{textmuted}{GRAPHLOOM / CS-2102 ASSIGNMENT 6 \hfill}}
+
+% Paragraph spacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\emergencystretch=1.5em
+
+% Listings style for short Rust snippets
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{bglight},
+  frame=single,
+  rulecolor=\color{rulegray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  keywordstyle=\bfseries\color{slate},
+  commentstyle=\itshape\color{textmuted},
+  stringstyle=\color{tealaccent}
+}
+
+% Evidence label command
+\newcommand{\ev}[1]{\textsf{\textbf{\scriptsize\textcolor{slate}{[#1]}}}}
+\newcommand{\lead}[1]{\textbf{#1}}
+
+\newtheorem{proposition}{Proposition}
+\newenvironment{proof}[1][Proof]{\par\noindent\textit{#1.}\ }{\hfill$\square$\par\medskip}
+
+\begin{document}
+
+% --- TITLE BLOCK ---
+\thispagestyle{empty}
+\begin{flushleft}
+{\Huge\bfseries\color{slate} Graphloom: Cycle Analysis, Deterministic Repair, and Parallel Refresh Scheduling on Directed Graphs\par}
+\vspace{0.5em}
+{\large\itshape\color{textmuted} Design Choices, Ownership Contracts, Correctness Arguments, and Evaluation for CS-2102 Assignment 6\par}
+\vspace{0.8em}
+{\small\color{slate}\textbf{CS-2102 Assignment 6 — Graphs and Dependencies \textbar\ December 2026}\par}
+{\small\textbf{Author:} Sarthak Rathi \quad \textbf{Student ID:} 1020231028 \quad \textbf{Institution:} Ashoka University\par}
+{\small\textbf{Verified Revision:} \texttt{236d918} (Rust source \texttt{33f53e9}, toolchain \texttt{rustc 1.98.1})\par}
+\end{flushleft}
+\vspace{0.3em}
+\noindent\textcolor{rulegray}{\rule{\linewidth}{0.8pt}}
+\vspace{0.3em}
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Dependency graphs in spreadsheets and incremental build systems require two core analyses: detecting cyclic dependencies that prevent a valid evaluation order, and computing dependency-safe parallel refresh schedules when a node changes. Both analyses must handle arbitrary directed simple graphs—including self-loops, asymmetric edges, and isolated vertices—without relying on external graph crates.
+
+I built \textbf{Graphloom}, a three-crate safe Rust workspace (\texttt{graph-core}, \texttt{graph-algorithms}, and \texttt{graph-cli}) with \texttt{\#![forbid(unsafe\_code)]} and a zero-dependency core. The representation uses sorted vector adjacency lists (\texttt{Vec<Vec<NodeId>>}) behind a read-only \texttt{Digraph} trait and an immutable validated \texttt{Dag} wrapper. Cycle analysis pairs $O(V+E)$ three-color DFS existence checking with Kosaraju strongly connected component (SCC) decomposition and SCC-restricted canonical DFS to enumerate all distinct simple cycles. Because both provided evaluation graphs contain cycles, Graphloom applies a deterministic global DFS back-edge removal policy to construct a separate repaired \texttt{Dag}, explicitly reporting removed edges and lost reachability pairs. Refresh schedules are computed per source in $O(V+E_s)$ time by propagating longest-path levels over a single cached topological order and streaming batches without materializing a quadratic schedule matrix.
+
+All 67 workspace unit and integration tests, exhaustive checks over all 531 labeled digraphs on $0 \le n \le 3$ vertices, and independent Python/NetworkX (\texttt{3.6.1}) oracle comparisons pass on the verified revision \ev{VERIFIED}. On \texttt{graph1\_simple\_50.txt} ($V=50, E=65$), Graphloom enumerates 5 simple cycles, removes 5 back edges (reducing reachable pairs from 721 to 648 across 14 changed sources), and finishes in-memory analysis plus formatting in a median of $88.80\ \mu\text{s}$ \ev{MEASURED}. On \texttt{graph2\_complex\_300.txt} ($V=300, E=492$), it enumerates 26 cycles, removes 21 back edges (12,174 to 11,595 pairs across 70 changed sources), and finishes in $1,292.00\ \mu\text{s}$ \ev{MEASURED}.
+
+\vspace{0.3em}
+{\small\textbf{Keywords:} directed graphs; cycle enumeration; DFS back-edge repair; topological scheduling; Rust ownership; NetworkX oracle.}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Introduction and Requirements}
+\label{sec:intro}
+
+\lead{A motivating scenario.} Consider a spreadsheet workbook or an incremental build graph where each cell or target is a vertex and a directed edge $u \to v$ means that $v$ depends on $u$. When a user edits cell $s$, the engine must know which cells are affected and in what parallel rounds they can be recalculated without reading stale values. Before any schedule can run, the engine must check that dependencies are acyclic: if cell $A$ depends on $B$ and $B$ depends on $A$, no recalculation order is well-founded.
+
+\lead{The engineering tension.} Two tensions shape the design. First, cycle detection has an asymmetric cost profile: checking whether \emph{any} cycle exists takes linear $O(V+E)$ time, whereas enumerating \emph{all} simple cycles can grow exponentially or factorially in dense cyclic components. Second, when a graph does contain cycles, the evaluation specification requires both reporting every cycle and producing a refresh schedule for every node. Any global directed acyclic graph (DAG) derived by deleting edges breaks mutual reachability inside cyclic components, so the system must make the repair policy and its semantic loss explicit rather than pretending the repaired schedules preserve all original dependencies.
+
+\lead{Requirements versus chosen interpretations.} Table~\ref{tab:req-vs-choice} separates mandatory assignment requirements (\texttt{R01}--\texttt{R20}, drawn from the two course specification PDFs) from the stronger design interpretations I adopted in the approved design register (\texttt{D01}--\texttt{D50}).
+
+\begin{table}[h!]
+\centering
+\caption{Mandatory assignment requirements versus chosen design interpretations.}
+\label{tab:req-vs-choice}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+\textbf{Area} & \textbf{Assignment Requirement} & \textbf{Adopted Interpretation (D01--D50)} \\
+\midrule
+Graph model & General directed simple graph; self-loops and asymmetric edges legal; preserve isolated nodes $0..N-1$ (\texttt{R01}--\texttt{R04}, \texttt{R15}). & Simple digraph with unique edges; duplicate edge records in input files are rejected explicitly (\texttt{D39-A}). \\
+Cycle analysis & Detect cycles and display every cycle found, or state acyclic (\texttt{R05}). & Stronger target: SCC-restricted canonical DFS enumerating all simple cycles (\texttt{D16-C}) plus $O(V+E)$ \texttt{has\_cycle} (\texttt{D14-A}). \\
+Cyclic repair & Break cycles or restrict to acyclic part and state behavior (\texttt{R16}). & Deterministic global DFS back-edge removal into a separate \texttt{Dag} (\texttt{D19-B}, \texttt{D20-A}); report reachability loss (\texttt{D22-C}). \\
+Scheduling & For every node, schedule reachable dependents with parallel groups (\texttt{R06}--\texttt{R08}). & Source excluded (changed at step 0); unit-duration logical rounds; longest-path earliest batches (\texttt{D23-C}, \texttt{D25-D}, \texttt{D26-B}). \\
+CLI \& outputs & Root \texttt{cargo run --release -- FILE}; full exact output in \texttt{output\_graph1.txt} and \texttt{output\_graph2.txt} (\texttt{R13}--\texttt{R18}). & Multi-crate workspace with \texttt{default-members = ["crates/graph-cli"]} (\texttt{D01-C}); deterministic plain text streamed via \texttt{BufWriter} (\texttt{D42-A}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{How to read the evidence.} Throughout this report, claims are tagged with explicit evidence labels adapted to software verification and benchmarking:
+\begin{itemize}[nosep, leftmargin=1.4em]
+  \item \ev{MEASURED}: Timed release-mode runs from \texttt{runs/t09-eval/benchmark.txt} on the Windows 11 test machine.
+  \item \ev{DERIVED}: Exact counts and reachability-loss deltas computed deterministically from verified outputs and \texttt{runs/t09-eval/manifest.md}.
+  \item \ev{VERIFIED}: Results confirmed by passing workspace tests, exhaustive tiny-graph checks, and independent Python/NetworkX oracle comparisons at revision \texttt{236d918} (Rust source \texttt{33f53e9}).
+  \item \ev{THEORETICAL}: Asymptotic complexity bounds, storage estimates, and unimplemented alternatives analyzed in \texttt{docs/design-decisions.md} and \texttt{docs/algorithms.md}.
+  \item \ev{PLANNED}: Deferred v2/v3 extensions recorded in \texttt{docs/roadmap.md}.
+\end{itemize}
+
+% ============================================================================
+\section{Graph Representation}
+\label{sec:representation}
+
+Both supplied evaluation fixtures are sparse: \texttt{graph1\_simple\_50.txt} has $V=50, E=65$ (density $65 / 50^2 = 2.60\%$) and \texttt{graph2\_complex\_300.txt} has $V=300, E=492$ (density $492 / 300^2 = 0.547\%$) \ev{DERIVED}. Choosing a representation requires balancing traversal speed, mutation simplicity during graph repair, deterministic iteration order, and memory footprint.
+
+\subsection{Representation Trade-offs}
+
+Table~\ref{tab:repr-compare} compares six standard directed graph representations \ev{THEORETICAL}. An adjacency matrix gives $O(1)$ edge lookup, but scanning a vertex's outgoing neighbors costs $O(V)$ regardless of degree, making $O(V+E)$ traversals degrade to $O(V^2)$. Furthermore, Rust's \texttt{Vec<bool>} uses one byte per entry rather than bit packing, so a flat byte matrix for $V=300$ consumes $90,000\text{ B}$ even when only 492 edges exist. Compressed Sparse Row (CSR) is compact ($8(V+1+E)$ bytes for offsets and targets), but inserting or removing individual edges requires $O(V+E)$ array shifts. Hash-based adjacency lists (\texttt{HashSet<NodeId>}) offer expected $O(1)$ membership but introduce per-bucket allocation overhead and nondeterministic iteration order unless sorted on every read.
+
+\begin{table}[h!]
+\centering
+\caption{Comparison of directed graph representations (\texttt{D02}). Storage estimates are 64-bit exact-capacity illustrative bytes excluding allocator headers; $d$ denotes out-degree \ev{THEORETICAL}.}
+\label{tab:repr-compare}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}X l l l l r r@{}}
+\toprule
+\textbf{Representation} & \textbf{Space} & \textbf{Scan} & \textbf{Lookup} & \textbf{Add/Del} & \textbf{$V=50$} & \textbf{$V=300$} \\
+\midrule
+Adjacency matrix (byte) & $O(V^2)$ & $O(V)$ & $O(1)$ & $O(1)$ & 2,500 B & 90,000 B \\
+Adjacency matrix (bit-packed) & $O(V^2/w)$ & $O(V)$ & $O(1)$ & $O(1)$ & 313 B & 11,250 B \\
+\textbf{Vector adjacency (\texttt{D02-B})} & $\mathbf{O(V+E)}$ & $\mathbf{O(d)}$ & $\mathbf{O(\log d)}$ & $\mathbf{O(d)}$ & \textbf{1,720 B} & \textbf{11,136 B} \\
+Hash adjacency & $O(V+E)$ & $O(d)$ & $O(1)$ exp. & $O(1)$ exp. & $>1,720$ B & $>11,136$ B \\
+Edge list & $O(E)+V$ & $O(E)$ & $O(E)$ & $O(1)/O(E)$ & 1,040 B & 7,872 B \\
+CSR (static) & $O(V+E)$ & $O(d)$ & $O(\log d)$ & $O(V+E)$ & 928 B & 6,344 B \\
+B-tree neighbors & $O(V+E)$ & $O(d)$ & $O(\log d)$ & $O(\log d)$ & $>1,720$ B & $>11,136$ B \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+I selected \textbf{sorted vector adjacency lists} (\texttt{D02-B}: \texttt{Vec<Vec<NodeId>>}) because they support $O(V+E)$ traversal, contiguous cache-friendly neighbor iteration, $O(\log d)$ binary-search edge lookup, and deterministic ascending neighbor order. The main drawback—$O(d)$ element shifting on incremental \texttt{add\_edge} or \texttt{remove\_edge}—is avoided during bulk construction by appending per-source edges and normalizing once (\texttt{D06-C}).
+
+\subsection{Identifiers, Directionality, and Normalization}
+
+\begin{itemize}[nosep, leftmargin=1.4em]
+  \item \textbf{Contiguous \texttt{NodeId} (\texttt{D03-A}, \texttt{D04-A}):} \texttt{pub type NodeId = usize;} indexes vectors directly without casts or hash maps. Vertices are implicit indices \texttt{0..node\_count}, preserving isolated nodes automatically. An explicit \texttt{Copy} value struct \texttt{Edge \{ pub from: NodeId, pub to: NodeId \}} is used for bulk construction and repair diagnostics, never as primary graph storage.
+  \item \textbf{Outgoing storage + temporary transpose (\texttt{D05-D}):} \texttt{Graph} stores only outgoing adjacency lists. Reachability, cycle detection, topological sort, and scheduling all follow outgoing edges. Only Kosaraju's SCC pass requires reverse edges, which it constructs as a temporary \texttt{Vec<Vec<NodeId>>} transpose in $O(V+E)$ time and drops on return, avoiding dual-list synchronization invariants.
+  \item \textbf{Bulk normalization and cached edge count (\texttt{D06-C}, \texttt{D07-C}):} \texttt{Graph::from\_edges} appends edges per source, checks whether each list is already strictly ascending (skipping \texttt{sort\_unstable} when monotonic), sorts unsorted lists, rejects adjacent duplicates with \texttt{GraphError::DuplicateEdge}, and caches \texttt{edge\_count}. Both \texttt{node\_count()} and \texttt{edge\_count()} run in $O(1)$ time.
+  \item \textbf{Local traversal state (\texttt{D08-A}):} Algorithms allocate temporary \texttt{Vec<bool>}, \texttt{Vec<Color>}, or \texttt{Vec<Option<usize>>} indexed by \texttt{NodeId} rather than storing mutable visited flags inside \texttt{Graph}, keeping \texttt{Graph} shareable via immutable references.
+\end{itemize}
+
+% ============================================================================
+\section{Rust Architecture and Contracts}
+\label{sec:architecture}
+
+\lead{Workspace layout (\texttt{D01-C}).} Rather than placing all code in a single binary or package, I structured Graphloom as a three-crate Cargo workspace (\texttt{edition = "2024"}, \texttt{resolver = "3"}) with \texttt{default-members = ["crates/graph-cli"]} and \texttt{default-run = "graph-cli"}. This preserves the exact root command \texttt{cargo run --release -- FILE} required by the evaluation specification while enforcing strict compile-time dependency boundaries: \texttt{graph-core} and \texttt{graph-algorithms} depend solely on the Rust standard library, and RNG crates (\texttt{rand 0.10.4}, \texttt{rand\_chacha 0.10.0}) are confined to \texttt{graph-cli} \texttt{[dev-dependencies]} for fixture generation and benchmarks.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  crate/.style={draw=slate, thick, rounded corners=3pt, fill=bglight, minimum width=4.1cm, minimum height=1.15cm, align=center, font=\small},
+  exbox/.style={draw=tealaccent, thick, dashed, rounded corners=3pt, fill=white, minimum width=4.1cm, minimum height=1.0cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick, color=slate},
+  darr/.style={-{Stealth[length=2.5mm]}, thick, dashed, color=tealaccent}
+]
+  \node[crate] (core) {\textbf{graph-core}\\ \footnotesize \texttt{NodeId}, \texttt{Edge}, \texttt{Graph}, \texttt{Digraph}, \texttt{GraphError}\\ \scriptsize (std-only)};
+  \node[crate, above left=1.2cm and 0.4cm of core] (alg) {\textbf{graph-algorithms}\\ \footnotesize \texttt{Dag}, \texttt{Cycle}, \texttt{CycleResolution}, \texttt{RefreshSchedule}\\ \scriptsize (std-only)};
+  \node[crate, above right=1.2cm and 0.4cm of alg] (cli) {\textbf{graph-cli} (default binary)\\ \footnotesize \texttt{parse\_graph}, \texttt{load\_graph}, \texttt{write\_analysis}\\ \scriptsize (std-only runtime)};
+  \node[exbox, right=1.2cm of alg] (ex) {\textbf{CLI Examples \& Tests}\\ \footnotesize \texttt{generate\_graphs}, \texttt{benchmark}\\ \scriptsize (dev-deps: \texttt{rand}, \texttt{rand\_chacha})};
+
+  \draw[arr] (alg) -- (core);
+  \draw[arr] (cli) -- (alg);
+  \draw[arr] (cli) -- (core);
+  \draw[darr] (ex) -- (alg);
+  \draw[darr] (ex) -- (core);
+\end{tikzpicture}
+\caption{Workspace crate dependency boundaries (\texttt{D01-C}, \texttt{D46-B}). Solid arrows indicate normal dependencies; dashed arrows indicate \texttt{[dev-dependencies]} examples and integration tests. \ev{VERIFIED}}
+\label{fig:workspace}
+\end{figure}
+
+\lead{Read-only trait and static dispatch (\texttt{D31-B}, \texttt{D32-B}).} Analysis functions accept \texttt{\&impl Digraph} using static monomorphization rather than \texttt{\&dyn Digraph} trait objects. The \texttt{Digraph} trait exposes three read-only methods: \texttt{node\_count()}, \texttt{edge\_count()}, and \texttt{neighbors(node: NodeId) -> Option<\&[NodeId]>}. Returning a borrowed slice \texttt{\&[NodeId]} avoids per-neighbor iterator allocation and elides lifetimes to \texttt{\&self}, though it deliberately couples v1 implementations to contiguous slice-backed storage (CSR or sorted \texttt{Vec}) rather than hash or matrix representations.
+
+\lead{Validated immutable \texttt{Dag} (\texttt{D36-C}).} Scheduling requires an acyclic graph. Rather than re-running cycle checks on every \texttt{refresh\_schedule} call, \texttt{Dag::try\_new(graph: Graph)} validates acyclicity once via \texttt{topological\_order(\&graph)} and caches the resulting \texttt{Vec<NodeId>}. Because \texttt{Dag} keeps both \texttt{graph} and \texttt{topological\_order} private and exposes only shared references (\texttt{graph(\&self) -> \&Graph}, \texttt{topological\_order(\&self) -> \&[NodeId]}), no caller can mutate the graph and invalidate the cached topological order.
+
+\begin{lstlisting}[language=C, float=ht, caption={Core \texttt{Digraph} trait (\texttt{crates/graph-core/src/graph.rs}) and validated \texttt{Dag} wrapper (\texttt{crates/graph-algorithms/src/dag.rs}).}]
+pub trait Digraph {
+    fn node_count(&self) -> usize;
+    fn edge_count(&self) -> usize;
+    fn neighbors(&self, node: NodeId) -> Option<&[NodeId]>;
+}
+
+pub struct Dag { graph: Graph, topological_order: Vec<NodeId> }
+impl Dag {
+    pub fn try_new(graph: Graph) -> Result<Self, AnalysisError> {
+        let topological_order = topological_order(&graph)?;
+        Ok(Self { graph, topological_order })
+    }
+}
+\end{lstlisting}
+
+\lead{Ownership, mutability, and safety (\texttt{D09}--\texttt{D13}).} All three crates declare \texttt{\#![forbid(unsafe\_code)]}. Because \texttt{Graph} owns \texttt{Vec<Vec<NodeId>>} and edges reference vertices by \texttt{Copy} integer \texttt{NodeId}s rather than pointers, cyclic graphs do not create cyclic Rust ownership. There is zero \texttt{Rc}, \texttt{RefCell}, \texttt{Arc}, or interior mutability anywhere in the workspace. Table~\ref{tab:mutability} inventories the actual ownership and mutability boundaries observed in the source code.
+
+\begin{table}[h!]
+\centering
+\caption{Ownership and mutability inventory verified against \texttt{crates/*/src/*.rs} (\texttt{D13}).}
+\label{tab:mutability}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Data / Binding} & \textbf{Owner / Type} & \textbf{Mutability Scope and Invariant} \\
+\midrule
+\texttt{Graph::adjacency} & \texttt{Graph} (\texttt{Vec<Vec<NodeId>>}) & Private; mutated only in \texttt{from\_edges}, \texttt{add\_edge}, \texttt{remove\_edge}. \\
+\texttt{Graph::edge\_count} & \texttt{Graph} (\texttt{usize}) & Private; updated only when an edge is actually inserted or removed. \\
+\texttt{Dag::graph}, \texttt{topological\_order} & \texttt{Dag} (\texttt{Graph}, \texttt{Vec<NodeId>}) & Private; built once in \texttt{Dag::try\_new}, immutable for lifetime of \texttt{Dag}. \\
+\texttt{Cycle::nodes}, \texttt{RefreshSchedule::batches} & Returned structs (\texttt{Vec}) & Built locally in algorithm functions, then read-only via slice accessors. \\
+\texttt{color}, \texttt{state}, \texttt{visited}, \texttt{level} & Function-local \texttt{Vec} & Mutated locally during a single traversal; dropped on return. \\
+\texttt{original\_graph} in CLI & \texttt{write\_analysis} (\texttt{\&Graph}) & Immutable shared borrow after \texttt{parse\_graph} completes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Cycle Analysis}
+\label{sec:cycles}
+
+\subsection{Existence vs. Complete Enumeration}
+
+Checking whether a graph contains at least one cycle (\texttt{has\_cycle}) uses a standard three-color DFS (\texttt{White}, \texttt{Gray}, \texttt{Black}) in \texttt{cycles.rs}. Visiting a \texttt{Gray} neighbor—including a self-loop $u \to u$—identifies a back edge to an active recursion ancestor and returns \texttt{true} immediately in $O(V+E)$ time and $O(V)$ auxiliary space.
+
+Enumerating \emph{all} distinct simple cycles (\texttt{enumerate\_cycles}) is fundamentally harder. A single DFS pass finds only back-edge witnesses, missing cycles that share edges or vertices with an already-visited cycle. To guarantee completeness without rotated duplicates, Graphloom uses a two-stage pipeline:
+\begin{enumerate}[nosep, leftmargin=1.4em]
+  \item \textbf{Kosaraju SCC decomposition (\texttt{D15-B}, \texttt{scc.rs}):} Pass 1 runs DFS across all roots in ascending order, pushing vertices onto a finish stack on exit. A temporary transpose graph is built in $O(V+E)$ time, and Pass 2 traverses the transpose in decreasing finish order to extract each SCC. Any simple cycle lies entirely within a single SCC, so edges between distinct SCCs are pruned in linear $O(V+E)$ time.
+  \item \textbf{SCC-restricted canonical DFS (\texttt{D16-C}, \texttt{cycles.rs}):} For each cyclic SCC (size $> 1$ or singleton with a self-loop), and for each start vertex $s$ in ascending order within that SCC, a backtracking search explores only vertices $v$ in the same SCC with $v \ge s$. Whenever $v = s$, the current simple path is emitted as a \texttt{Cycle}; otherwise, unvisited vertices ($!\texttt{in\_path}[v]$) are pushed and explored recursively. Finally, the resulting vector of cycles is sorted lexicographically.
+\end{enumerate}
+
+\begin{proposition}[Canonical Uniqueness and Completeness]
+Every distinct simple directed cycle $C = (v_0, v_1, \dots, v_{k-1})$ is emitted by \texttt{enumerate\_cycles} exactly once.
+\end{proposition}
+\begin{proof}[Proof sketch]
+All vertices of $C$ are mutually reachable and therefore belong to a single SCC. Let $s = \min_{0 \le i < k} v_i$. Because all vertices in $C$ are distinct and $\ge s$, the search started at $s$ is never blocked by the $v < s$ filter or the \texttt{in\_path} check until it returns to $s$ along $(v_{k-1}, s)$, emitting $C$ with $s$ first. Conversely, any emitted sequence starts at its unique minimum vertex $s$, uses only distinct vertices in \texttt{in\_path}, and closes via an edge to $s$, so no rotation can be emitted from a different start vertex and reverse cycles (when reverse edges exist) remain distinct.
+\end{proof}
+
+\subsection{Complexity, Alternatives, and Overlapping Cycles}
+
+The SCC preprocessing costs $O(V+E)$ time and space. The canonical backtracking search costs $O(V + E + Q_{\text{scc}} + L)$ time, where $Q_{\text{scc}}$ is the number of examined path prefixes inside cyclic SCCs and $L$ is the sum of cycle lengths, plus $O(V C \log C)$ worst-case lexicographic sorting \ev{THEORETICAL}. Because $Q_{\text{scc}}$ can still grow exponentially or factorially in dense cyclic SCCs, \textbf{Johnson's algorithm} \cite{johnson1975}—which uses vertex blocking/unblocking to achieve $O((V+E)(C+1))$ output-sensitive time—is strictly stronger asymptotically. I chose SCC-restricted canonical DFS for v1 because the assignment fixtures have modest cyclic components (at most 27 nodes in \texttt{graph2\_complex\_300.txt}, 26 cycles) and canonical DFS admits a simpler correctness proof without blocking-map invariants; Johnson's algorithm is deferred to v2.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  v/.style={circle, draw=slate, thick, fill=bglight, minimum size=0.8cm, font=\small\bfseries},
+  e/.style={-{Stealth[length=2.3mm]}, thick, color=slate},
+  rem/.style={-{Stealth[length=2.3mm]}, thick, dashed, color=amberaccent}
+]
+  \node[v] (n10) at (0, 0) {10};
+  \node[v] (n12) at (2.8, 1.25) {12};
+  \node[v] (n14) at (2.8, -1.25) {14};
+  \node[v] (n18) at (5.6, 0) {18};
+
+  \draw[rem] (n10) -- node[above, sloped, yshift=2pt, font=\scriptsize\color{amberaccent}] {removed (back)} (n12);
+  \draw[e] (n10) -- (n14);
+  \draw[e] (n12) -- (n18);
+  \draw[rem] (n14) -- node[below, sloped, yshift=-2pt, font=\scriptsize\color{amberaccent}] {removed (back)} (n18);
+  \draw[e, bend right=48] (n18) to node[above, yshift=2pt, font=\scriptsize\color{slate}] {retained tree edge (visited from $2 \to 4 \to 10$ or $0 \to \dots \to 18$)} (n10);
+\end{tikzpicture}
+\caption{Overlapping cycles in \texttt{graph1\_simple\_50.txt}: \texttt{10 -> 12 -> 18 -> 10} and \texttt{10 -> 14 -> 18 -> 10}. Because ascending DFS reaches \texttt{18} via \texttt{12} before \texttt{10} is exited, \texttt{10 -> 12} and \texttt{14 -> 18} are classified as back edges and removed, rather than the single shared edge \texttt{18 -> 10} \ev{VERIFIED}.}
+\label{fig:overlapping-cycles}
+\end{figure}
+
+% ============================================================================
+\section{Cycle Repair and Semantic Trade-offs}
+\label{sec:repair}
+
+Both \texttt{graph1\_simple\_50.txt} and \texttt{graph2\_complex\_300.txt} contain cycles, yet the evaluation specification requires refresh schedules for every node. I considered five repair strategies (\texttt{D19}): rejecting cyclic graphs (cannot schedule the supplied inputs), partial scheduling (leaves cyclic regions unscheduled), SCC condensation (collapses cycles into supernodes, losing per-node order), source-specific repair (varies the graph per source at $O(V(V+E))$ extra repair cost), and \textbf{deterministic global DFS back-edge removal (\texttt{D19-B}, \texttt{D20-A})}.
+
+\lead{Mechanism and DAG proof.} \texttt{resolve\_cycles} runs three-color DFS over the immutable original \texttt{Graph} in ascending root and ascending neighbor order. Every edge $u \to v$ where $v$ is \texttt{Gray} (including self-loops $u \to u$) is recorded in \texttt{removed\_edges}; all tree, forward, and cross edges are collected into \texttt{retained\_edges} to construct a separate repaired \texttt{Graph}, which is then validated by \texttt{Dag::try\_new}.
+
+\begin{proposition}[Acyclicity of Repaired Graph]
+Removing all DFS back edges from any directed graph yields a DAG.
+\end{proposition}
+\begin{proof}
+In a completed three-color DFS, every tree, forward, and cross edge $u \to v$ satisfies $\text{finish}[u] > \text{finish}[v]$, because $v$ finishes before $u$ exits. Only back edges (to a \texttt{Gray} ancestor) have $\text{finish}[u] \le \text{finish}[v]$. Removing all back edges ensures every remaining edge strictly decreases finishing time, so no directed cycle can exist.
+\end{proof}
+
+\lead{Non-minimality and reachability loss.} DFS back-edge removal runs in $O(V+E+K\log K)$ time, but it is \emph{not} a minimum feedback arc set (which is NP-hard in general) and depends on traversal order. Figure~\ref{fig:overlapping-cycles} shows a concrete example from \texttt{graph1\_simple\_50.txt}: ascending DFS enters vertex \texttt{18} early via \texttt{0 -> 5 -> 11 -> 12 -> 18 -> 10}, so \texttt{10 -> 12} and \texttt{14 -> 18} become back edges to active ancestors and \emph{both} are removed, even though deleting \texttt{18 -> 10} alone would break both cycles. More fundamentally, \emph{no} global DAG on the same vertex set can preserve the mutual reachability of distinct vertices in a nontrivial SCC. To keep this semantic loss transparent (\texttt{D22-C}), Graphloom reports original reachable pairs, repaired reachable pairs, and the count of sources whose reachable sets changed.
+
+\begin{table}[h!]
+\centering
+\caption{Observed cycle counts, DFS removals, and reachability loss across cyclic workloads \ev{DERIVED}.}
+\label{tab:repair-loss}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}X r r r r r r r@{}}
+\toprule
+\textbf{Graph Workload} & $\mathbf{V}$ & $\mathbf{E}$ & $\mathbf{C}$ & $\mathbf{K}$ & \textbf{Orig.} & \textbf{Repaired} & \textbf{Chg.} \\
+\midrule
+\texttt{graph1\_simple\_50.txt} & 50 & 65 & 5 & 5 & 721 & 648 ($-10.1\%$) & 14 \\
+\texttt{graph2\_complex\_300.txt} & 300 & 492 & 26 & 21 & 12,174 & 11,595 ($-4.8\%$) & 70 \\
+\texttt{structured\_mixed\_56.txt} & 56 & 60 & 7 & 7 & 325 & 277 ($-14.8\%$) & 10 \\
+\texttt{random\_digraph\_50\_50\_seed42.txt} & 50 & 50 & 3 & 3 & 288 & 251 ($-12.8\%$) & 12 \\
+\texttt{targeted\_overlapping\_cycles.txt} & 10 & 13 & 5 & 5 & 31 & 20 ($-35.5\%$) & 4 \\
+\texttt{gen\_random\_digraph\_100\_120\_seed104} & 100 & 120 & 7 & 5 & 1,443 & 903 ($-37.4\%$) & 34 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Reachability and Parallel Refresh Scheduling}
+\label{sec:scheduling}
+
+\lead{Reachability (\texttt{D24-A}).} Standalone reachability (\texttt{reachable\_from}) uses an iterative DFS with an explicit \texttt{Vec<NodeId>} stack and a \texttt{Vec<bool>} visited array. Neighbors are marked \texttt{visited} \emph{on push} rather than on pop so each vertex is pushed at most once, guaranteeing termination on cyclic graphs and $O(V+E_s)$ time (where $E_s$ is the number of outgoing edges from vertices reachable from $s$). The source $s$ is excluded from the returned ascending vector even if self-reachable in the original graph.
+
+\lead{Why BFS shortest-distance batching fails.} The original assignment prompt mentions breadth-first traversal as a possible approach to reachability, but BFS distance cannot be used directly for parallel refresh batching. Consider the shortcut DAG in Figure~\ref{fig:shortcut}: $s \to a$, $s \to b$, and $a \to b$. BFS assigns $\text{dist}(s, a) = 1$ and $\text{dist}(s, b) = 1$, placing $a$ and $b$ in the same batch. That is dependency-unsafe: $b$ depends on $a$, so $b$ cannot be refreshed until $a$ has completed in Step 1.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  v/.style={circle, draw=slate, thick, fill=bglight, minimum size=0.72cm, font=\small\bfseries},
+  e/.style={-{Stealth[length=2.2mm]}, thick, color=slate},
+  box/.style={draw=rulegray, rounded corners=3pt, fill=bglight, inner sep=6pt, font=\footnotesize, align=left}
+]
+  \node[v] (s) at (0, 0) {$s$};
+  \node[v] (a) at (2.0, 0.8) {$a$};
+  \node[v] (b) at (2.0, -0.8) {$b$};
+  \draw[e] (s) -- (a);
+  \draw[e] (s) -- (b);
+  \draw[e] (a) -- (b);
+
+  \node[box, right=1.3cm of a, yshift=-0.8cm] (txt) {
+    \textbf{BFS distance:} $\text{dist}(a)=1, \text{dist}(b)=1 \implies$ Step 1: \texttt{[a, b]} \textcolor{amberaccent}{\textbf{(INVALID: $b$ reads stale $a$)}}\\
+    \textbf{Longest path:} $\text{level}(a)=1, \text{level}(b)=2 \implies$ Step 1: \texttt{[a]}, Step 2: \texttt{[b]} \textcolor{tealaccent}{\textbf{(VALID)}}
+  };
+\end{tikzpicture}
+\caption{Shortcut counterexample (\texttt{D25}). Shortest-path BFS violates the dependency $a \to b$; longest-path propagation places $b$ in Step 2 after $a$ completes in Step 1. \ev{VERIFIED}}
+\label{fig:shortcut}
+\end{figure}
+
+\lead{Longest-path batching over cached topological order (\texttt{D25-D}, \texttt{D26-B}, \texttt{D27-B}).} Given a validated \texttt{Dag} and source $s$, \texttt{refresh\_schedule} initializes \texttt{level[s] = Some(0)} and \texttt{None} elsewhere, then scans \texttt{dag.topological\_order()} once. For each reachable $u$ with \texttt{Some(l)} and each outgoing neighbor $v$, it updates:
+\[
+  \text{level}[v] = \max\bigl(\text{level}[v],\; \text{level}[u] + 1\bigr).
+\]
+Unaffected predecessors ($u$ with \texttt{level[u] = None}) are already satisfied at step 0 and do not delay $v$. By topological induction, \texttt{level[v]} equals the length of the longest directed path from $s$ to $v$ in the repaired DAG. Every edge $u \to v$ between affected vertices satisfies $\text{level}[v] \ge \text{level}[u] + 1$, and any vertex at level $k \ge 1$ has at least one affected predecessor at level $k-1$, so \texttt{level[v]} is the earliest safe unit-duration round under unlimited parallelism. Scanning \texttt{level} in ascending \texttt{NodeId} order groups vertices into \texttt{batches[level - 1]} in $O(V + E_s)$ time and $O(V)$ workspace.
+
+\lead{Streaming and logical parallelism (\texttt{D29}, \texttt{D30-A}).} Computing and storing all $V$ schedules simultaneously would require up to $O(V^2)$ memory (for example, a $V$-node chain has $\sum_{i=1}^{V-1} i = V(V-1)/2$ total entries). Instead, \texttt{write\_analysis} streams each source's \texttt{RefreshSchedule} directly to a \texttt{BufWriter} and drops it before advancing to the next source. The batches represent \emph{logical} parallel rounds; Graphloom does not spawn worker threads.
+
+% ============================================================================
+\section{Engineering, I/O, and Reproducibility}
+\label{sec:engineering}
+
+\lead{Strict, whitespace-tolerant parsing (\texttt{D37-B}, \texttt{D38-B}, \texttt{D39-A}).} \texttt{parse\_graph} reads any \texttt{impl BufRead} line by line, keeping memory proportional to line length plus the staged edges while tracking exact physical line numbers for diagnostics. It accepts LF or CRLF endings, surrounding whitespace, trailing blank lines, and empty \texttt{0 0} graphs; it rejects interior blank lines, signed tokens (\texttt{+} or \texttt{-}), \texttt{usize} overflows, out-of-range endpoints ($\ge N$), mismatched edge counts, and duplicate directed edges (\texttt{ParseError::DuplicateEdge}). All errors use structured custom enums (\texttt{GraphError}, \texttt{AnalysisError}, \texttt{ParseError}, \texttt{LoadError}, \texttt{CliError}) implementing \texttt{std::error::Error} without \texttt{unwrap()} or \texttt{panic!()} in any \texttt{crates/*/src/} file.
+
+\lead{CLI determinism and fixture generation (\texttt{D41}--\texttt{D45}).} The binary accepts exactly one positional file path via \texttt{std::env::args\_os} and emits deterministic plain text to stdout. Programmatic graph generators live in \texttt{crates/graph-cli/examples/generator/mod.rs} and use \texttt{ChaCha20Rng} (\texttt{rand\_chacha 0.10.0}, \texttt{rand 0.10.4}) with explicit seeds (\texttt{42}, \texttt{43}, \texttt{44} for saved fixtures; \texttt{101}--\texttt{104} for benchmark workloads) and explicit \texttt{SelfLoopPolicy}.
+
+% ============================================================================
+\section{Verification Methodology and Results}
+\label{sec:verification}
+
+\lead{Multi-layer test suite.} Verification combines unit tests, exhaustive tiny-graph checks, differential property tests, and an external Python oracle \ev{VERIFIED}:
+\begin{itemize}[nosep, leftmargin=1.4em]
+  \item \textbf{Workspace gates:} \texttt{cargo fmt --all -- --check}, \texttt{cargo clippy --workspace --all-targets --all-features --locked -- -D warnings}, and \texttt{cargo test --workspace --all-targets --locked} all pass with 0 warnings and \textbf{67 passing tests} (2 unit tests in \texttt{graph-core}, 8 in \texttt{graph\_core.rs}, 8 in \texttt{cycle\_analysis.rs}, 6 in \texttt{repair\_and\_dag.rs}, 8 in \texttt{reachability\_and\_scheduling.rs}, 17 in \texttt{input\_parser.rs}, 7 in \texttt{graph\_generation.rs}, 5 in \texttt{cli\_smoke.rs}, and 6 in \texttt{cli\_integration.rs}).
+  \item \textbf{Exhaustive tiny-graph oracle:} \texttt{exhaustive\_tiny\_graphs\_match\_independent\_oracle} tests all $2^0 + 2^1 + 2^4 + 2^9 = 531$ labeled digraphs on $n \in \{0, 1, 2, 3\}$ vertices (including self-loops) against independent brute-force cycle and mutual-reachability SCC oracles.
+  \item \textbf{Differential DAG \& scheduling tests:} \texttt{seeded\_random\_dags\_match\_bfs\_and\_kahn\_oracles} checks 25 seeded random DAGs across all sources against independent BFS reachability and an affected-induced-subgraph batched Kahn frontier oracle.
+  \item \textbf{External NetworkX oracle:} \texttt{verification/oracle.py} (\texttt{Python 3.13.2}, \texttt{networkx==3.6.1}) independently computes simple cycles, SCCs, DFS back-edge removals, and per-source \texttt{topological\_generations}. \texttt{verification/compare\_output.py} confirms exact matches on all cycles, removed edges, reachability counts, and per-source batches for both \texttt{output\_graph1.txt} and \texttt{output\_graph2.txt}, and repeat runs confirm byte-identical SHA-256 digests.
+\end{itemize}
+
+\begin{lstlisting}[caption={Representative excerpt from \texttt{output\_graph1.txt} (lines 1--40 of 498; full outputs in \texttt{output\_graph1.txt} and \texttt{output\_graph2.txt}) \ev{VERIFIED}.}]
+DIRECTED GRAPH ANALYSIS
+Nodes: 50
+Edges: 65
+
+CYCLE DETECTION
+Simple cycles found: 5
+Cycle 1: 10 -> 12 -> 18 -> 10
+Cycle 2: 10 -> 14 -> 18 -> 10
+Cycle 3: 22 -> 26 -> 22
+Cycle 4: 30 -> 33 -> 36 -> 38 -> 30
+Cycle 5: 40 -> 40
+
+CYCLE RESOLUTION
+Policy: DFS back-edge removal
+Removed edges: 5
+  10 -> 12
+  14 -> 18
+  22 -> 26
+  33 -> 36
+  40 -> 40
+Remaining edges: 60
+Resolved graph is acyclic: yes
+Original reachable pairs: 721
+Resolved reachable pairs: 648
+Sources with changed reachable sets: 14
+
+REFRESH SCHEDULES
+Schedules are calculated on the resolved DAG.
+Source: 0
+  Step 1: [5]
+  Step 2: [11]
+  Step 3: [12]
+  Step 4: [18, 19]
+...
+\end{lstlisting}
+
+% ============================================================================
+\section{Performance Evaluation}
+\label{sec:performance}
+
+\lead{Measurement setup (\texttt{D49}).} All timings were collected in release mode (\texttt{rustc 1.98.1}, \texttt{LLVM 22.1.8}, Windows 11 64-bit, 12th Gen Intel Core i5-1235U) using \texttt{crates/graph-cli/examples/benchmark.rs} at source revision \texttt{33f53e9} (merged at \texttt{236d918}) with 3 warm-ups, 11 measured iterations, \texttt{std::hint::black\_box}, and \texttt{max\_cyclic\_scc = 32} \ev{MEASURED}. All 16 workloads completed with 0 skipped phases. Note that \texttt{write\_analysis} measures formatting into an in-memory \texttt{Vec<u8>} sink without disk or terminal I/O.
+
+\begin{table}[h!]
+\centering
+\caption{Median phase timings ($\mu\text{s}$, 11 iterations) across representative workloads from \texttt{runs/t09-eval/benchmark.txt} \ev{MEASURED}.}
+\label{tab:bench-summary}
+\small
+\begin{tabularx}{\linewidth}{@{}l r r r r r r r@{}}
+\toprule
+\textbf{Workload} & $\mathbf{V/E}$ & \textbf{Parse} & \textbf{SCC} & \textbf{Cycles} & \textbf{Repair} & \textbf{All-Sched} & \textbf{Write (mem)} \\
+\midrule
+\texttt{graph1\_simple\_50.txt} & 50/65 & 5.28 & 4.56 & 5.26 & 2.88 & 58.00 & 88.80 \\
+\texttt{graph2\_complex\_300.txt} & 300/492 & 38.10 & 30.30 & 35.40 & 31.70 & 860.70 & 1,292.00 \\
+\texttt{gen\_random\_digraph\_100\_120} & 100/120 & 9.32 & 7.94 & 9.20 & 5.03 & 113.10 & 148.20 \\
+\texttt{gen\_chain\_dag\_1000} & 1000/999 & 93.10 & 139.80 & 150.20 & 65.60 & 34,856.20 & 54,051.90 \\
+\texttt{gen\_star\_dag\_1000} & 1000/999 & 50.00 & 106.80 & 107.00 & 13.40 & 1,943.30 & 2,125.20 \\
+\texttt{gen\_layered\_dag\_300} & 300/12500 & 683.70 & 113.00 & 140.60 & 174.80 & 3,301.70 & 4,435.90 \\
+\texttt{gen\_random\_dag\_1000\_2000} & 1000/2000 & 170.60 & 144.80 & 142.10 & 85.20 & 3,575.40 & 4,264.30 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\linewidth,
+  height=5.6cm,
+  ybar,
+  bar width=9pt,
+  ymode=log,
+  ymin=1, ymax=5000,
+  ylabel={Median time ($\mu\text{s}$, log scale)},
+  symbolic x coords={Parse, Cycles, Repair, All-Sched, Write},
+  xtick=data,
+  x tick label style={font=\scriptsize, rotate=18, anchor=east},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=rulegray},
+  grid=major,
+  grid style={dashed, rulegray!70},
+  title={\small\textbf{Phase Breakdown (Cyclic Fixtures)}},
+  title style={color=slate}
+]
+  \addplot[fill=steel, draw=slate] coordinates {(Parse,5.28) (Cycles,5.26) (Repair,2.88) (All-Sched,58.00) (Write,88.80)};
+  \addplot[fill=amberaccent!85, draw=amberaccent] coordinates {(Parse,38.10) (Cycles,35.40) (Repair,31.70) (All-Sched,860.70) (Write,1292.00)};
+  \legend{\texttt{graph1} ($V=50$), \texttt{graph2} ($V=300$)}
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\linewidth,
+  height=5.6cm,
+  xmode=log,
+  ymode=log,
+  xlabel={Vertices $V$ (log scale)},
+  ylabel={All-source sched. ($\mu\text{s}$, log scale)},
+  xmin=40, xmax=1200,
+  ymin=10, ymax=60000,
+  xtick={50,300,1000},
+  xticklabels={50,300,1000},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=rulegray},
+  grid=major,
+  grid style={dashed, rulegray!70},
+  title={\small\textbf{All-Source Scheduling Scaling}},
+  title style={color=slate}
+]
+  \addplot[mark=*, thick, color=amberaccent] coordinates {(50,102.80) (300,3030.50) (1000,34856.20)};
+  \addplot[mark=square*, thick, color=steel] coordinates {(50,25.20) (300,572.50) (1000,3575.40)};
+  \addplot[mark=triangle*, thick, color=tealaccent] coordinates {(50,15.60) (300,228.20) (1000,1943.30)};
+  \legend{\texttt{chain\_dag}, \texttt{random\_dag}, \texttt{star\_dag}}
+\end{axis}
+\end{tikzpicture}
+\caption{Left: phase-by-phase median latency on \texttt{graph1\_simple\_50.txt} and \texttt{graph2\_complex\_300.txt}. Right: scaling of \texttt{all\_source\_reach\_sched} across \texttt{chain\_dag}, \texttt{random\_dag}, and \texttt{star\_dag} ($V \in \{50, 300, 1000\}$) \ev{MEASURED}.}
+\label{fig:perf-charts}
+\end{figure}
+
+\lead{Interpretation.} Two clear bottlenecks emerge from Table~\ref{tab:bench-summary} and Figure~\ref{fig:perf-charts}. First, on sparse graphs with modest cycles, cycle detection and repair take $< 5\%$ of total runtime: \texttt{all\_source\_reach\_sched} and in-memory \texttt{write\_analysis} dominate ($860.70\ \mu\text{s}$ and $1,292.00\ \mu\text{s}$ on \texttt{graph2\_complex\_300.txt}). Second, \texttt{chain\_dag(1000)} ($34,856.20\ \mu\text{s}$) is $17.9\times$ slower than \texttt{star\_dag(1000)} ($1,943.30\ \mu\text{s}$) despite having the same $V=1000$ and $E=999$, because a chain has $\approx V^2/2 = 499,500$ reachable pairs whereas a star has only 999. Because \texttt{all\_source\_reach\_sched} scans all $V$ topological entries per source, even \texttt{star\_dag(1000)} pays $O(V^2)$ topological scan overhead.
+
+% ============================================================================
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+\begin{itemize}[nosep, leftmargin=1.4em]
+  \item \textbf{Recursive stack depth:} \texttt{has\_cycle}, \texttt{strongly\_connected\_components}, \texttt{enumerate\_cycles}, and \texttt{resolve\_cycles} use recursive DFS with call-stack depth up to $V$. Deep adversarial chains (e.g., $V \ge 10^5$) can overflow the thread stack.
+  \item \textbf{Combinatorial cycle blowup (\texttt{D50-A}):} \texttt{enumerate\_cycles} imposes no silent cycle cap; dense cyclic SCCs can require exponential/factorial time and memory.
+  \item \textbf{Sorted \texttt{Vec} and slice trait coupling:} Incremental edge edits shift $O(d)$ elements, and \texttt{Digraph::neighbors -> Option<\&[NodeId]>} prevents zero-copy adaptation of matrix or hash representations.
+  \item \textbf{Non-minimal global repair and quadratic all-source output:} DFS back-edge removal depends on traversal order and breaks mutual reachability, while printing schedules for every source emits up to $O(V^2)$ text.
+  \item \textbf{Benchmark scope:} Measurements reflect 11 iterations on a single Windows 11 laptop with an in-memory sink; alternative algorithms (Johnson, Tarjan, CSR) were not benchmarked in v1.
+\end{itemize}
+
+\lead{Planned v2/v3 roadmap \ev{PLANNED}.} Future extensions in \texttt{docs/roadmap.md} include iterative DFS implementations, Tarjan's SCC and Johnson's cycle enumeration, CSR/bitset representations behind an iterator-based trait, comparative repair policies, explicit resource caps, and an interactive visual playground with non-perturbing event traces.
+
+% ============================================================================
+\section{Conclusion and Acknowledgement}
+\label{sec:conclusion}
+
+Graphloom delivers a modular, memory-safe Rust foundation for directed dependency analysis. By separating a read-only \texttt{Digraph} trait from an immutable validated \texttt{Dag}, combining $O(V+E)$ cycle existence with SCC-pruned canonical enumeration, and computing earliest dependency-safe batches via longest-path propagation over a cached topological order, the implementation satisfies all 20 assignment requirements with zero \texttt{unsafe} code and independent NetworkX oracle verification. At the same time, explicit repair reporting makes clear that global DFS back-edge removal trades cyclic mutual reachability for a single deterministic DAG.
+
+\lead{Acknowledgement.} I directed the architecture, design decisions, verification gates, and final review of this report. AI coding assistants were used to assist with workspace implementation, test/oracle scaffolding, LaTeX drafting, and formatting, with all outputs, counts, and claims verified directly against the repository source, test suites, and retained evaluation runs.
+
+% ============================================================================
+\begin{thebibliography}{9}
+\bibitem{assign1} CS-2102 Course Staff. \emph{Graphs and Dependencies (Assignment 6 Specification)}. Ashoka University, 2026. (\texttt{docs/references/Graphs and dependencies.pdf})
+\bibitem{assign2} CS-2102 Course Staff. \emph{CS-2102 Assignment 6 -- Part 3: Evaluation on Provided Graphs}. Ashoka University, 2026. (\texttt{docs/references/CS-2102 Assignment 6 – Evaluation on Provided Graphs.pdf})
+\bibitem{johnson1975} D. B. Johnson. Finding All the Elementary Circuits of a Directed Graph. \emph{SIAM Journal on Computing}, 4(1):77--84, 1975. \url{https://doi.org/10.1137/0204007}
+\bibitem{networkx} NetworkX Developers. \emph{NetworkX 3.6.1 Reference Documentation}. \url{https://networkx.org/}
+\bibitem{randchacha} Rust Rand Developers. \emph{\texttt{rand} (0.10.4) and \texttt{rand\_chacha} (0.10.0) Documentation}. \url{https://docs.rs/rand_chacha/}
+\end{thebibliography}
+
+% ============================================================================
+\appendix
+\section{Evidence Key, Claim-to-Evidence Matrix, and Reproducibility}
+\label{app:evidence}
+
+\begin{table}[h!]
+\centering
+\caption{SHA-256 digests of pinned inputs, official Rust outputs, and reference files at revision \texttt{236d918} \ev{VERIFIED}.}
+\label{tab:sha256}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Artifact} & \textbf{SHA-256 Digest} \\
+\midrule
+\texttt{graph1\_simple\_50.txt} & \texttt{56BE454B50A10CEEDA78F14FACB4553517AE9A39D4BE33F74E48F8F246212169} \\
+\texttt{graph2\_complex\_300.txt} & \texttt{B0599D2681D637D9770D77964B8AF842A5757805D76345FD0E6167B98AAE12E3} \\
+\texttt{output\_graph1.txt} & \texttt{13ACF297B98D6FDF83B83198461A13202DC4EEC9D831E2C2C35CFF3AFC2D2DCC} \\
+\texttt{output\_graph2.txt} & \texttt{5EC717C543FE7C5543C0E50885630CEEBA143DC7EAA7A43BD800672E395B65D2} \\
+\texttt{verification/reference/graph1\_simple\_50.json} & \texttt{FEF13E1A5EC05E9D7E854C6B2264984DF29AFF65179ADC9CB29B6A220B6133C6} \\
+\texttt{verification/reference/graph2\_complex\_300.json} & \texttt{5FBBAAEDA186509C66D800E9880B925101581348991FF7EFB623D36CAED0A294} \\
+\texttt{runs/t09-eval/benchmark.txt} & \texttt{F39F3E3BC6590EBC250E77AED0B2035553B5CEF3A35EDF8DE2197C61FCD06BD0} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Claim-to-Evidence Matrix linking report claims to verified code symbols, runs, and revision \texttt{236d918}.}
+\label{tab:claim-matrix}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}X l >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{2.9cm} l@{}}
+\toprule
+\textbf{Claim} & \textbf{Label} & \textbf{Source / Run} & \textbf{Code Symbol} & \textbf{Status} \\
+\midrule
+Zero \texttt{unsafe} and 0 \texttt{unwrap()} in crate \texttt{src/} & \ev{VERIFIED} & \texttt{T08-independent-qa.md} & \texttt{\#![forbid(unsafe\_code)]} & Passed \\
+67 workspace tests pass, 0 Clippy warnings & \ev{VERIFIED} & \texttt{T09-evaluation.md} & Workspace suite (\texttt{33f53e9}) & Passed \\
+All 531 tiny digraphs ($n \le 3$) match brute oracle & \ev{VERIFIED} & \texttt{tests/cycle\_analysis.rs} & \texttt{enumerate\_cycles}, \texttt{scc} & Passed \\
+25 random DAGs match BFS \& Kahn oracles & \ev{VERIFIED} & \texttt{tests/reachability\_and\_}\linebreak\texttt{scheduling.rs} & \texttt{reachable\_from}, \texttt{refresh\_schedule} & Passed \\
+\texttt{graph1}: 5 cycles, 5 removals, 721$\to$648 pairs & \ev{VERIFIED} & \texttt{output\_graph1.txt}, \texttt{manifest.md} & \texttt{resolve\_cycles}, \texttt{write\_analysis} & Oracle PASS \\
+\texttt{graph2}: 26 cycles, 21 removals, 12174$\to$11595 pairs & \ev{VERIFIED} & \texttt{output\_graph2.txt}, \texttt{manifest.md} & \texttt{resolve\_cycles}, \texttt{write\_analysis} & Oracle PASS \\
+Median \texttt{write\_analysis}: 88.80 / 1292.00 $\mu\text{s}$ & \ev{MEASURED} & \texttt{runs/t09-eval/}\linebreak\texttt{benchmark.txt} & \texttt{examples/benchmark.rs} & Recorded \\
+\texttt{chain\_dag(1000)} all-sched: 34,856.20 $\mu\text{s}$ & \ev{MEASURED} & \texttt{runs/t09-eval/}\linebreak\texttt{benchmark.txt} & \texttt{refresh\_schedule} & Recorded \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Exact reproducibility commands.} From the repository root (\texttt{rustc 1.98.1}):
+\begin{lstlisting}
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --all-targets --locked
+cargo run --release --locked -- graph1_simple_50.txt
+cargo run --release --locked -- graph2_complex_300.txt
+cargo run --release --locked -p graph-cli --example benchmark
+\end{lstlisting}
+To recompile this report PDF cleanly from \texttt{report/} (MiKTeX \texttt{pdflatex} 4.27):
+\begin{lstlisting}
+pdflatex -interaction=nonstopmode -disable-installer -jobname=Graphloom-Report -output-directory=report report/main.tex
+pdflatex -interaction=nonstopmode -disable-installer -jobname=Graphloom-Report -output-directory=report report/main.tex
+\end{lstlisting}
+
+% ============================================================================
+\section{Extended Design Decision Register (D01--D50)}
+\label{app:decisions}
+
+Table~\ref{tab:d01-d50} summarizes all 50 approved design decisions from \texttt{docs/design-decisions.md}.
+
+\scriptsize
+\begin{longtable}{@{}l l l p{6.8cm}@{}}
+\caption{Summary of approved design choices D01--D50.} \label{tab:d01-d50} \\
+\toprule
+\textbf{ID} & \textbf{Topic} & \textbf{Choice} & \textbf{Key Rationale / Rejected Alternatives} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Topic} & \textbf{Choice} & \textbf{Key Rationale / Rejected Alternatives} \\
+\midrule
+\endhead
+D01 & Workspace & C: 3-crate workspace & Enforces crate boundaries; overrides single-package B. \\
+D02 & Representation & B: Sorted \texttt{Vec<Vec<NodeId>>} & $O(V+E)$ sparse scan, deterministic; vs matrix, CSR, hash. \\
+D03 & Node ID & A: \texttt{usize} alias & Direct indexing, zero cast; vs \texttt{u32}, \texttt{u16}, \texttt{String}, newtype. \\
+D04 & Node/edge types & A: Implicit IDs + \texttt{Copy} \texttt{Edge} & Avoids redundant payload; \texttt{Edge} for transfer/diagnostics. \\
+D05 & Directionality & D: Outgoing + temp transpose & Single invariant; transpose built only during Kosaraju SCC. \\
+D06 & Neighbor order & C: Bulk sort + dedup & Skips sort if monotonic; deterministic ascending order. \\
+D07 & Counts & C: \texttt{adj.len()} + cached \texttt{edge\_count} & $O(1)$ counts with single private invariant. \\
+D08 & Traversal state & A: Local indexed \texttt{Vec}s & $O(1)$ lookup, keeps \texttt{Graph} immutable during analysis. \\
+D09 & Mutability & B: Controlled build, read-only & Explicit mutation methods; no interior mutability. \\
+D10 & Ownership & A: \texttt{Graph} owns vectors & No \texttt{Rc}/\texttt{RefCell} or pointer cycles; RAII cleanup. \\
+D11 & API borrowing & B+C: \texttt{\&impl Digraph} / \texttt{\&mut Graph} & Zero-copy analysis; explicit mutation only on build/edit. \\
+D12 & Lifetimes & A: Elided \texttt{\&self} slices & Owned results; no persistent lifetime parameters. \\
+D13 & Mutability rule & B: Evolving state only & Local stacks/levels mutable; graph shared read-only. \\
+D14 & Cycle check & A: 3-color DFS & $O(V+E)$ existence check; vs Kahn, SCC, full enumeration. \\
+D15 & SCC & B: Kosaraju & $O(V+E)$, simple proof; vs Tarjan, Gabow. \\
+D16 & Enumeration & C: SCC canonical DFS & Simple proof, prunes DAG paths; Johnson deferred to v2. \\
+D17 & Recursion & C: Hybrid & Recursive SCC/cycles; iterative reachability. \\
+D18 & Cycle identity & B: Min-ID first \texttt{Vec<Cycle>} & No rotated duplicates; sorted lexicographically. \\
+D19 & Cyclic policy & B: Global edge removal & Single DAG for all nodes; vs reject, partial, condensation. \\
+D20 & Edge removal & A: All DFS back edges & $O(V+E)$, deterministic DAG; not min feedback arc set. \\
+D21 & Original graph & D: New repaired \texttt{Graph} & Preserves original for diagnostics without in-place mutation. \\
+D22 & Transparency & C: Pair loss + changed srcs & Quantifies semantic impact of cycle repair. \\
+D23 & Direction/src & A+C: Outgoing, exclude source & Source updated at step 0; $u \to v$ means $v$ depends on $u$. \\
+D24 & Reachability & A: Iterative DFS & $O(V+E_s)$, mark on push; vs BFS, closure, bitset DP. \\
+D25 & Batching & D: Longest path in DAG & Earliest dependency-safe rounds; Kahn used as test oracle. \\
+D26 & Predecessors & B: Affected only & Unaffected predecessors assumed already satisfied. \\
+D27 & Scheduling & B: Cached topo + level DP & $O(V+E_s)$ per source after one $O(V+E)$ topo pass. \\
+D28 & Batch storage & A+C: \texttt{Vec<Vec<NodeId>>} & Ascending scan of \texttt{level} produces sorted batches. \\
+D29 & Caching & B+E: Cache topo, stream & Avoids $O(V^2)$ retained schedule matrix. \\
+D30 & Concurrency & A: Sequential, logical rounds & No thread overhead; matches assignment specification. \\
+D31 & Trait & B: Read-only slice \texttt{Digraph} & Optimized for vector/CSR; iterator trait deferred. \\
+D32 & Dispatch & B: Static \texttt{\&impl Digraph} & Monomorphized, inlinable; vs \texttt{\&dyn Digraph}. \\
+D33 & Derives & B: Selective traits & \texttt{Edge: Copy}; \texttt{Graph: Clone}; structured \texttt{Error}s. \\
+D34 & API layout & C: Graph methods + free fns & Clean split between representation and algorithms. \\
+D35 & Encapsulation & B: Private fields & Enforces sorted unique neighbors and valid endpoints. \\
+D36 & DAG wrapper & C: Immutable \texttt{Dag} & Caches topo order; never exposes \texttt{\&mut Graph}. \\
+D37 & Parser & B: Buffered line-by-line & $O(B)$ time, physical line numbers; \texttt{BufRead} testable. \\
+D38 & Strictness & B: Whitespace tolerant, strict & Accepts CRLF/trailing blanks; rejects bad counts/overflow. \\
+D39 & Duplicates & A: Reject duplicate edges & Enforces simple digraph semantics on file load. \\
+D40 & Errors & C: Custom error enums & Structured \texttt{Display}/\texttt{Error} without external crates. \\
+D41 & CLI & A: Single positional path & Matches \texttt{cargo run --release -- FILE}. \\
+D42 & Output & A: Deterministic plain text & Buffered, sorted, no timing noise in stdout. \\
+D43 & Structured gen & B: Programmatic families & Chain, star, layered, rings, mixed $\ge 50/40$. \\
+D44 & Random gen & B+C+D: $G(n,m)$, DAG, targeted & Exact edge counts, guaranteed DAGs, targeted cycles. \\
+D45 & RNG & C: Seeded \texttt{ChaCha20Rng} & Pinned \texttt{rand\_chacha 0.10.0} for reproducibility. \\
+D46 & Dependencies & B: Std-only core/alg/CLI & RNG in \texttt{[dev-dependencies]} only; NetworkX dev oracle. \\
+D47 & Testing & C: Unit + property/diff & Exhaustive tiny graphs + seeded DAG differential checks. \\
+D48 & Oracle & B+C+D: Independent + NetworkX & Exhaustive $n\le 3$, BFS/Kahn, Python \texttt{oracle.py}. \\
+D49 & Timing & B: \texttt{Instant} release runs & 3 warm-ups, 11 iterations, \texttt{black\_box}, min/med/max. \\
+D50 & Resource caps & A: Complete default & No silent cycle caps; recursion/blowup documented. \\
+\bottomrule
+\end{longtable}
+
+\end{document}
+
