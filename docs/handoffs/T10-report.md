@@ -32,3 +32,19 @@
 - Verdict: PASS
 - Findings, severity and reproducer: None remaining (3 initial minor findings resolved). Note: owner review and explicit human approval remain required before submission.
 - Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T10 `VERIFIED`, integrate `feat/22-report-draft` into `develop` via PR (#22), and proceed to doc polish + T11 draft archive preparation. Prior evidence retained.
+
+
+## Post-release addendum (#27 — remove report ToC)
+- Branch / base: `docs/27-remove-report-toc` (base `cf57b06`, GitHub issue `#27`)
+- Commit SHA: `3089b46` (`report/main.tex`, `report/Graphloom-Report.pdf`)
+- Change: Removed `\tableofcontents` and the following `\newpage` from `report/main.tex` (replaced with `\vspace{0.4em}`) so Section 1 flows directly after Abstract/Keywords; recompiled `report/Graphloom-Report.pdf` twice with `pdflatex`.
+- Visual inspection: Verified pages 1–3 and 12 (final page) of `report/Graphloom-Report.pdf`; Contents section removed, pagination clean, all cross-references resolved.
+- Page count: 12 pages (605,489 bytes)
+- PDF SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71`
+
+### RREV Addendum (ToC removal)
+- Role ID and distinct session label: RREV (independent subagent session `b1508b03-2182-4e7c-90bb-93d67de1e8d7`)
+- Reviewed base and exact head: base `cf57b06`, report commit `3089b46`, head `ff1277c` (`docs/27-remove-report-toc`), PDF SHA-256 `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71` (12 pages, 605,489 bytes)
+- Scope / checks: Verified `git diff cf57b06..3089b46 -- report/main.tex` (`\tableofcontents` and `\newpage` removed), visually inspected all 12 rendered PDF pages (zero cutoff, clipping, overlap, or unresolved cross-references), and confirmed `docs/handoffs/T10-report.md` digest match.
+- Verdict: PASS
+- Findings: None.
