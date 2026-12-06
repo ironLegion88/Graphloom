@@ -4,18 +4,18 @@ Status owner: this file. All tasks initially PENDING; no implementation or Rust 
 
 | Milestone / task | Prerequisites | Status | Issue / PR / revision |
 |---|---|---|---|
-| M00 / T00 Bootstrap | none | VERIFIED | local `chore/bootstrap`; `docs/handoffs/T00-bootstrap.md` (REV PASS, QA PASS) |
-| M01 / T01 Graph core | T00 | PENDING | — |
-| M02 / T02 Parser | T01 | PENDING | — |
-| M03 / T03 Cycle analysis | T01 | PENDING | — |
-| M04 / T04 Repair and validated DAG | T03 | PENDING | — |
-| M05 / T05 Reachability + scheduling | T04 | PENDING | — |
-| M06 / T06 Graph generation | T01 | PENDING | — |
-| M07 / T07 CLI integration | T02,T03,T04,T05 | PENDING | — |
-| M07 / T08 Independent QA | T06,T07 | PENDING | — |
-| M08 / T09 Evaluation + official output | T08 | PENDING | — |
-| M09 / T10 Report drafting and compilation | T09 | PENDING | — |
-| M09 / T11 Release/package review | T10 | PENDING | — |
+| M00 / T00 Bootstrap | none | INTEGRATED | `develop` `74f5413` (PR #1), `main` `0dff5db` (PR #2); `docs/handoffs/T00-bootstrap.md` (REV PASS, QA PASS) |
+| M01 / T01 Graph core | T00 | INTEGRATED | `develop` `1958382` (PR #5, issue #4); `docs/handoffs/T01-graph-core.md` (REV PASS, QA PASS) |
+| M02 / T02 Parser | T01 | INTEGRATED | `develop` `50ed8fa` (PR #7, issue #6); `docs/handoffs/T02-input-parsing.md` (REV PASS, QA PASS) |
+| M03 / T03 Cycle analysis | T01 | INTEGRATED | `develop` `dfee512` (PR #9, issue #8); `docs/handoffs/T03-cycle-analysis.md` (REV PASS, QA PASS) |
+| M04 / T04 Repair and validated DAG | T03 | INTEGRATED | `develop` `94d1e66` (PR #11, issue #10); `docs/handoffs/T04-cycle-repair-dag.md` (REV PASS, QA PASS) |
+| M05 / T05 Reachability + scheduling | T04 | INTEGRATED | `develop` `de32aa9` (PR #13, issue #12); `docs/handoffs/T05-reachability-scheduling.md` (REV PASS, QA PASS) |
+| M06 / T06 Graph generation | T01 | INTEGRATED | `develop` `3f0442a` (PR #15, issue #14); `docs/handoffs/T06-graph-generation.md` (REV PASS, QA PASS) |
+| M07 / T07 CLI integration | T02,T03,T04,T05 | INTEGRATED | `develop` `f3fd2d4` (PR #17, issue #16); `docs/handoffs/T07-cli-integration.md` (REV PASS, QA PASS) |
+| M07 / T08 Independent QA | T06,T07 | INTEGRATED | `develop` `734871b` (PR #19, issue #18); `docs/handoffs/T08-independent-qa.md` (QA PASS, REV PASS) |
+| M08 / T09 Evaluation + official output | T08 | INTEGRATED | `develop` `236d918` (PR #21, issue #20); `docs/handoffs/T09-evaluation.md` (QA PASS, REV PASS) |
+| M09 / T10 Report drafting and compilation | T09 | INTEGRATED | `develop` `0e80813` (PR #23, issue #22); `docs/handoffs/T10-report.md` (RREV PASS) |
+| M09 / T11 Release/package review | T10 | VERIFIED | issue #25, `chore/25-release-prep` `7cf287b`; `docs/handoffs/T11-release-prep.md` (REL PASS) |
 
 ## Task contracts
 

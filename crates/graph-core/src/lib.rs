@@ -1,3 +1,9 @@
 //! Core directed graph types and traits for Graphloom.
-//!
-//! Bootstrap placeholder; core types are implemented in T01.
+
+#![forbid(unsafe_code)]
+
+mod error;
+mod graph;
+
+pub use error::GraphError;
+pub use graph::{Digraph, Edge, Graph, NodeId};
