@@ -41,3 +41,10 @@
 - Visual inspection: Verified pages 1–3 and 12 (final page) of `report/Graphloom-Report.pdf`; Contents section removed, pagination clean, all cross-references resolved.
 - Page count: 12 pages (605,489 bytes)
 - PDF SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71`
+
+### RREV Addendum (ToC removal)
+- Role ID and distinct session label: RREV (independent subagent session `b1508b03-2182-4e7c-90bb-93d67de1e8d7`)
+- Reviewed base and exact head: base `cf57b06`, report commit `3089b46`, head `ff1277c` (`docs/27-remove-report-toc`), PDF SHA-256 `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71` (12 pages, 605,489 bytes)
+- Scope / checks: Verified `git diff cf57b06..3089b46 -- report/main.tex` (`\tableofcontents` and `\newpage` removed), visually inspected all 12 rendered PDF pages (zero cutoff, clipping, overlap, or unresolved cross-references), and confirmed `docs/handoffs/T10-report.md` digest match.
+- Verdict: PASS
+- Findings: None.
