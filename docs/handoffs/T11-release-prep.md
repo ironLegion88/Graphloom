@@ -40,3 +40,16 @@
 - Refreshed archive: `runs/t11-release/Graphloom-submission-draft.zip` (`709,575` bytes, `63` files, SHA-256 `E11D6849B25F2698B6DC4CD32E84C5D3F5E5E17AE9F2B309A264CFC2C0D5772E`)
 - Updated `report/Graphloom-Report.pdf` SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71` (12 pages, 605,489 bytes)
 - Pending: Independent `REL` re-verification of refreshed archive digest and contents.
+
+### Archive Refresh (post-T10 ToC removal)
+- Source revision: `d4ef0e8` (`develop`, after PR #28)
+- Refreshed archive: `runs/t11-release/Graphloom-submission-draft.zip` (`709,575` bytes, `63` files, SHA-256 `E11D6849B25F2698B6DC4CD32E84C5D3F5E5E17AE9F2B309A264CFC2C0D5772E`)
+- Updated `report/Graphloom-Report.pdf` SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71` (12 pages, 605,489 bytes)
+- Pending: Independent `REL` re-verification of refreshed archive digest and contents.
+
+### REL Addendum (post-ToC removal refresh)
+- Role ID and distinct session label: REL (independent subagent session `a71e1126-6814-440b-9d54-c51e6b21f9ab`)
+- Reviewed base and exact head: `chore/25-refresh-archive` `26fbaaf`; archive SHA-256 `E11D6849B25F2698B6DC4CD32E84C5D3F5E5E17AE9F2B309A264CFC2C0D5772E` (`63` entries)
+- Scope / checks: Verified archive SHA-256 and 63-entry inventory (no forbidden/private paths), unpacked into `$env:TEMP\graphloom-rel-check-2`, verified `report/Graphloom-Report.pdf` SHA-256 (`A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71`), ran `fmt`/`clippy`/`test`(67)/`build --release`, and verified byte-identical `output_graph1.txt` (`13ACF297...`) and `output_graph2.txt` (`5EC717C5...`) CLI reproductions. Cleaned up temp dir.
+- Verdict: PASS
+- Findings: None.
