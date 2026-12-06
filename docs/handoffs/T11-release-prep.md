@@ -34,3 +34,9 @@
 - Findings, severity and reproducer: None.
 - Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T11 `VERIFIED`, integrate `chore/25-release-prep` into `develop` via PR (#25), and await explicit owner approval for `develop` -> `main` merge, tag/release, or course submission.
 
+
+### Archive Refresh (post-T10 ToC removal)
+- Source revision: `d4ef0e8` (`develop`, after PR #28)
+- Refreshed archive: `runs/t11-release/Graphloom-submission-draft.zip` (`709,575` bytes, `63` files, SHA-256 `E11D6849B25F2698B6DC4CD32E84C5D3F5E5E17AE9F2B309A264CFC2C0D5772E`)
+- Updated `report/Graphloom-Report.pdf` SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71` (12 pages, 605,489 bytes)
+- Pending: Independent `REL` re-verification of refreshed archive digest and contents.
