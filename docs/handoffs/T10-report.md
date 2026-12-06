@@ -32,3 +32,12 @@
 - Verdict: PASS
 - Findings, severity and reproducer: None remaining (3 initial minor findings resolved). Note: owner review and explicit human approval remain required before submission.
 - Next role / task; prior evidence invalidated or retained with reason: ORCH to mark T10 `VERIFIED`, integrate `feat/22-report-draft` into `develop` via PR (#22), and proceed to doc polish + T11 draft archive preparation. Prior evidence retained.
+
+
+## Post-release addendum (#27 — remove report ToC)
+- Branch / base: `docs/27-remove-report-toc` (base `cf57b06`, GitHub issue `#27`)
+- Commit SHA: `3089b46` (`report/main.tex`, `report/Graphloom-Report.pdf`)
+- Change: Removed `\tableofcontents` and the following `\newpage` from `report/main.tex` (replaced with `\vspace{0.4em}`) so Section 1 flows directly after Abstract/Keywords; recompiled `report/Graphloom-Report.pdf` twice with `pdflatex`.
+- Visual inspection: Verified pages 1–3 and 12 (final page) of `report/Graphloom-Report.pdf`; Contents section removed, pagination clean, all cross-references resolved.
+- Page count: 12 pages (605,489 bytes)
+- PDF SHA-256: `A6465CBD4986CECE97C9DF3D04C2110183714162A1C81DC014C589A59C265F71`
